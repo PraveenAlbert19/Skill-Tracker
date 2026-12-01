@@ -1,0 +1,14 @@
+{% extends 'tracker/base.html' %}{% block title %}Roadmap{% endblock %}
+{% block heading %}Learning roadmap{% endblock %}
+{% block actions %}<a class="btn primary" href="{% url 'courses' %}">Browse courses</a>{% endblock %}
+{% block content %}
+{% for row in rows %}
+<section class="card" style="--accent:{{ row.course.accent }}">
+  <div class="between"><h3><a href="{% url 'course_detail' row.course.slug %}">{{ row.course.title }}</a></h3><strong>{{ row.progress }}%</strong></div>
+  {% include 'tracker/_bar.html' with value=row.progress %}
+  {% include 'tracker/_roadmap.html' with modules=row.modules %}
+</section>
+{% empty %}
+<div class="card empty"><h2>Your roadmap is empty</h2><p>Enroll in a course to get an ordered path of modules and labs.</p><a class="btn primary" href="{% url 'courses' %}">Browse courses</a></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'tracker/base.html' %}{% block title %}Progress{% endblock %}
+{% block heading %}Progress{% endblock %}
+{% block content %}
+{% if not skills %}<div class="card empty"><h2>No progress to show yet</h2><p>Add a skill and set a goal to see progress here.</p><a class="btn primary" href="{% url 'skill_add' %}">Add skill</a></div>
+{% else %}
+<section class="grid two">
+  <div class="card"><h3>Progress by skill</h3>
+    {% for s in skills %}<div class="prow"><div class="between"><span>{{ s.name }}</span><strong>{{ s.progress }}%</strong></div>{% include 'tracker/_bar.html' with value=s.progress %}</div>{% endfor %}
+  </div>
+  <div class="card"><h3>Average progress by category</h3><div class="chart-box"><canvas id="chart-category"></canvas></div></div>
+</section>
+<section class="grid two">
+  <div class="card"><h3>Goals</h3>
+    {% for g in goals %}<div class="item"><div><strong>{{ g.title }}</strong><small class="muted">{{ g.skill }}</small></div><span class="chip {% if g.is_completed %}ok{% elif g.is_overdue %}bad{% endif %}">{{ g.progress }}%</span></div>{% empty %}<p class="muted">No goals yet.</p>{% endfor %}
+  </div>
+  <div class="card"><h3>Learning history</h3>
+    {% for a in history %}<div class="item"><span>{{ a.message }}</span><small class="muted">{{ a.created_at|date:"d M, H:i" }}</small></div>{% empty %}<p class="muted">No activity yet.</p>{% endfor %}
+  </div>
+</section>
+{{ charts|json_script:"chart-data" }}
+{% endif %}
+{% endblock %}

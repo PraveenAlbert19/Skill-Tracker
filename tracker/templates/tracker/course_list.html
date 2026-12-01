@@ -1,0 +1,16 @@
+{% extends 'tracker/base.html' %}{% block title %}Courses{% endblock %}
+{% block heading %}Courses{% endblock %}
+{% block content %}
+<div class="pills"><a class="{% if not current %}on{% endif %}" href="{% url 'courses' %}">All</a>
+{% for c in categories %}<a class="{% if current == c %}on{% endif %}" href="?category={{ c }}">{{ c }}</a>{% endfor %}</div>
+<div class="grid cards">
+{% for it in items %}{% with c=it.c %}
+  <a class="card course" href="{% url 'course_detail' c.slug %}" style="--accent:{{ c.accent }}">
+    <div class="between"><span class="c-icon">{{ c.title|slice:":1" }}</span><span class="chip">{{ c.get_level_display }}</span></div>
+    <h3>{{ c.title }}</h3><p class="muted">{{ c.summary|truncatechars:110 }}</p>
+    <div class="meta"><span>{{ c.modules.all|length }} modules</span><span>{{ c.labs.all|length }} lab{{ c.labs.all|length|pluralize }}</span><span>~{{ c.hours }} h</span></div>
+    {% if it.enrolled %}{% include 'tracker/_bar.html' with value=it.progress %}<small>{{ it.progress }}% complete</small>{% else %}<span class="chip ok">Not enrolled</span>{% endif %}
+  </a>
+{% endwith %}{% empty %}<div class="card empty wide"><h2>No courses yet</h2><p>Run <code>python manage.py seed_content</code> or add courses in the admin.</p></div>{% endfor %}
+</div>
+{% endblock %}

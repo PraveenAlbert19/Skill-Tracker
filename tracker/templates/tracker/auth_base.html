@@ -1,0 +1,16 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | JosTEL Skill Track</title>
+<link rel="icon" type="image/png" href="{% static 'tracker/img/favicon.png' %}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="{% static 'tracker/css/style.css' %}?v={{ asset_v }}"></head>
+<body class="auth">
+<section class="auth-art">
+  <img class="auth-logo" src="{% static 'tracker/img/logo-full.png' %}" alt="JosTEL logo">
+  <h2>JosTEL Skill Track</h2>
+  <p class="tag">Know what you are learning, and how far along you are.</p>
+  <p>Plan skills, set goals, schedule study tasks and watch your progress build up.</p>
+  <ul class="ladder"><li style="--w:92%">Python</li><li style="--w:64%">Django</li><li style="--w:38%">Data structures</li></ul>
+</section>
+<section class="auth-form">{% block form %}{% endblock %}</section>
+</body></html>

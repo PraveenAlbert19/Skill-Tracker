@@ -1,0 +1,45 @@
+{% extends 'tracker/base.html' %}{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block actions %}<a class="btn primary" href="{% url 'skill_add' %}">+ Add skill</a>{% endblock %}
+{% block content %}
+{% if not total %}
+<div class="card empty"><h2>Add your first skill</h2><p>Your dashboard fills in as you add skills, goals and tasks.</p>
+<a class="btn primary" href="{% url 'skill_add' %}">+ Add skill</a></div>
+{% else %}
+<section class="hero">
+  <div class="hero-text">
+    <h2>Welcome back, {{ request.user.username }}.<br>You are {{ overall }}% of the way there.</h2>
+    <p>{{ counts.completed }} of {{ total }} skills completed &middot; {{ pending_tasks }} pending task{{ pending_tasks|pluralize }} &middot; {{ active_goals }} active goal{{ active_goals|pluralize }}</p>
+    <div class="row"><a class="btn light" href="{% url 'task_add' %}">Plan a task</a><a class="btn ghost" href="{% url 'progress' %}">View progress</a></div>
+  </div>
+  <div class="ring" data-p="{{ overall }}" style="--p:{{ overall }}"><div><strong data-count="{{ overall }}" data-suffix="%">{{ overall }}%</strong><span>overall</span></div></div>
+</section>
+<section class="stats">
+  <div class="stat"><span class="tile g-blue"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><small>Total skills</small><strong data-count="{{ total }}">{{ total }}</strong></div></div>
+  <div class="stat"><span class="tile g-orange"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>In progress</small><strong data-count="{{ counts.in_progress }}">{{ counts.in_progress }}</strong></div></div>
+  <div class="stat"><span class="tile g-green"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><div><small>Completed skills</small><strong data-count="{{ counts.completed }}">{{ counts.completed }}</strong></div></div>
+  <div class="stat"><span class="tile g-cyan"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span><div><small>Goals completed</small><strong data-count="{{ done_goals }}">{{ done_goals }}</strong></div></div>
+</section>
+<section class="grid split">
+  <div class="card"><h3>Skill progress</h3><div class="chart-box"><canvas id="chart-skills"></canvas></div></div>
+  <div class="card"><h3>Activity, last 7 days</h3><div class="chart-box"><canvas id="chart-activity"></canvas></div></div>
+</section>
+<section class="card"><div class="between"><h3>Continue learning</h3><a href="{% url 'courses' %}">Browse courses</a></div>
+  <div class="mini-courses">{% for e in my_courses %}<a class="mini-course" href="{% url 'course_detail' e.course.slug %}" style="--accent:{{ e.course.accent }}">
+    <strong>{{ e.course.title }}</strong><small class="muted">{{ e.course.get_level_display }} &middot; {{ e.course.category }}</small>
+    {% include 'tracker/_bar.html' with value=e.progress %}<small>{{ e.progress }}% complete</small></a>
+  {% empty %}<p class="muted">You have not enrolled in a course yet. <a href="{% url 'courses' %}">Pick one to get a roadmap and practical labs</a>.</p>{% endfor %}</div>
+</section>
+<section class="grid two">
+  <div class="card"><h3>Up next</h3>
+    {% for t in upcoming %}<div class="item"><div><strong>{{ t.title }}</strong><small class="muted">{{ t.get_task_type_display }}{% if t.skill %} &middot; {{ t.skill }}{% endif %}</small></div>
+      <span class="chip {% if t.is_overdue %}bad{% endif %}">{{ t.deadline|date:"d M" }}</span></div>
+    {% empty %}<p class="muted">No pending tasks. <a href="{% url 'task_add' %}">Plan one</a>.</p>{% endfor %}
+  </div>
+  <div class="card"><h3>Recent activity</h3>
+    {% for a in recent %}<div class="item"><span>{{ a.message }}</span><small class="muted">{{ a.created_at|timesince }} ago</small></div>{% empty %}<p class="muted">Nothing yet.</p>{% endfor %}
+  </div>
+</section>
+{{ charts|json_script:"chart-data" }}
+{% endif %}
+{% endblock %}

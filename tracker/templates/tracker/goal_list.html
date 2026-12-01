@@ -1,0 +1,21 @@
+{% extends 'tracker/base.html' %}{% block title %}Learning goals{% endblock %}
+{% block heading %}Learning goals{% endblock %}
+{% block actions %}<a class="btn primary" href="{% url 'goal_add' %}">Add goal</a>{% endblock %}
+{% block content %}
+{% for g in goals %}
+<article class="card goal">
+  <div class="between"><div><h3>{{ g.title }}</h3><small class="muted">{{ g.skill }}</small></div>
+    {% if g.is_completed %}<span class="chip ok">Completed</span>{% elif g.is_overdue %}<span class="chip bad">Overdue, {{ g.target_date|date:"d M Y" }}</span>{% else %}<span class="chip">Due {{ g.target_date|date:"d M Y" }}</span>{% endif %}</div>
+  <div class="between"><small>Progress</small><strong>{{ g.progress }}%</strong></div>
+  {% include 'tracker/_bar.html' with value=g.progress %}
+  <div class="row spread">
+    <form method="post" action="{% url 'goal_progress' g.pk %}" class="inline">{% csrf_token %}
+      <input class="input num" type="number" name="progress" min="0" max="100" value="{{ g.progress }}" aria-label="Progress percent"><button class="btn sm">Update progress</button></form>
+    <span><a class="btn sm" href="{% url 'goal_edit' g.pk %}">Edit</a> <a class="btn sm danger-o" href="{% url 'goal_delete' g.pk %}">Delete</a></span>
+  </div>
+</article>
+{% empty %}
+<div class="card empty"><h2>No goals yet</h2><p>Goals give a skill a target and a date.{% if not request.user.skills.exists %} Add a skill first.{% endif %}</p>
+<a class="btn primary" href="{% if request.user.skills.exists %}{% url 'goal_add' %}{% else %}{% url 'skill_add' %}{% endif %}">{% if request.user.skills.exists %}Add goal{% else %}Add skill{% endif %}</a></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'tracker/base.html' %}{% block title %}{{ course.title }}{% endblock %}
+{% block heading %}{{ course.title }}{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'course_pdf' course.slug %}">Download PDF</a>{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'courses' %}">&larr; All courses</a>
+<section class="card course-head" style="--accent:{{ course.accent }}">
+  <div class="tags"><span class="chip">{{ course.category }}</span><span class="chip">{{ course.get_level_display }}</span><span class="chip">~{{ course.hours }} hours</span></div>
+  <p>{{ course.summary }}</p>
+  {% if enrolled %}<div class="between"><small>Course progress</small><strong>{{ progress }}%</strong></div>{% include 'tracker/_bar.html' with value=progress %}
+  {% else %}<form method="post" action="{% url 'course_enroll' course.slug %}">{% csrf_token %}<button class="btn primary">Enroll in this course</button></form>{% endif %}
+</section>
+<section class="grid two">
+  <div class="card"><h3>Learning roadmap</h3>{% include 'tracker/_roadmap.html' %}</div>
+  <div class="card"><h3>Practical labs</h3>
+    {% for r in labs %}<a class="lab-link" href="{% url 'lab_detail' r.lab.code %}"><span class="code-chip">{{ r.lab.code }}</span>
+      <span class="grow"><strong>{{ r.lab.title }}</strong><small class="muted">{{ r.lab.minutes }} mins &middot; {{ r.done }}/{{ r.total }} steps</small></span>
+      <span class="chip {% if r.status == 'completed' %}ok{% endif %}">{% if r.status == 'completed' %}Completed{% elif r.status == 'in_progress' %}In progress{% else %}Start{% endif %}</span></a>
+    {% empty %}<p class="muted">No labs for this course yet.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

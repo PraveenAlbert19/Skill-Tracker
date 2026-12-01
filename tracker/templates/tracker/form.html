@@ -1,0 +1,13 @@
+{% extends 'tracker/base.html' %}{% block title %}{{ form_title }}{% endblock %}
+{% block heading %}{{ form_title }}{% endblock %}
+{% block content %}
+<form method="post" class="card form-card">{% csrf_token %}
+  {% for f in form %}
+  <label>{{ f.label }}{{ f }}
+    {% if f.help_text %}<small class="help">{{ f.help_text }}</small>{% endif %}
+    {% for e in f.errors %}<small class="err">{{ e }}</small>{% endfor %}</label>
+  {% endfor %}
+  {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row"><button class="btn primary">Save</button><a class="btn" href="{{ cancel_url }}">Cancel</a></div>
+</form>
+{% endblock %}

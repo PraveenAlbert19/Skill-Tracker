@@ -1,0 +1,27 @@
+{% extends 'tracker/base.html' %}{% block title %}Planner{% endblock %}
+{% block heading %}Learning planner{% endblock %}
+{% block actions %}<a class="btn primary" href="{% url 'task_add' %}">Add task</a>{% endblock %}
+{% block content %}
+<div class="pills">
+  <a class="{% if view == 'pending' %}on{% endif %}" href="?view=pending&type={{ kind }}">Pending ({{ n_pending }})</a>
+  <a class="{% if view == 'completed' %}on{% endif %}" href="?view=completed&type={{ kind }}">Completed ({{ n_done }})</a>
+  <a class="{% if view == 'all' %}on{% endif %}" href="?view=all&type={{ kind }}">All</a>
+  <span class="sep"></span>
+  <a class="{% if not kind %}on{% endif %}" href="?view={{ view }}">Any</a>
+  <a class="{% if kind == 'daily' %}on{% endif %}" href="?view={{ view }}&type=daily">Daily</a>
+  <a class="{% if kind == 'weekly' %}on{% endif %}" href="?view={{ view }}&type=weekly">Weekly</a>
+</div>
+<div class="card list">
+{% for t in tasks %}
+  <div class="task {% if t.completed %}done{% endif %}">
+    <form method="post" action="{% url 'task_toggle' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="check" aria-label="{% if t.completed %}Reopen{% else %}Mark complete{% endif %}: {{ t.title }}">{% if t.completed %}&#10003;{% endif %}</button></form>
+    <div class="grow"><strong>{{ t.title }}</strong><small class="muted">{{ t.get_task_type_display }}{% if t.skill %} &middot; {{ t.skill }}{% endif %}</small></div>
+    <span class="chip {% if t.is_overdue %}bad{% endif %}">{% if t.is_overdue %}Overdue, {% endif %}{{ t.deadline|date:"d M" }}</span>
+    <a class="btn sm" href="{% url 'task_edit' t.pk %}">Edit</a><a class="btn sm danger-o" href="{% url 'task_delete' t.pk %}">Delete</a>
+  </div>
+{% empty %}
+  <div class="empty"><h2>{% if view == 'pending' %}Nothing pending{% else %}No tasks found{% endif %}</h2><p>Plan a daily or weekly task to keep moving.</p><a class="btn primary" href="{% url 'task_add' %}">Add task</a></div>
+{% endfor %}
+</div>
+{% endblock %}

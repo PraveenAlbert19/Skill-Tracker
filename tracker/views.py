@@ -1,0 +1,443 @@
+from collections import Counter
+from datetime import timedelta
+
+from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.urls import reverse_lazy
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+
+from .forms import GoalForm, RegisterForm, SkillForm, TaskForm
+from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task)
+from .pdf import render_pdf
+
+
+def log(user, message):
+    Activity.objects.create(user=user, message=message)
+
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    form = RegisterForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save()
+        login(request, user)
+        log(user, 'Joined JosTEL Skill Track')
+        messages.success(request, 'Welcome to JosTEL Skill Track. Add your first skill to get started.')
+        return redirect('dashboard')
+    return render(request, 'registration/register.html', {'form': form})
+
+
+@login_required
+def dashboard(request):
+    user, today = request.user, timezone.localdate()
+    skills = list(Skill.objects.filter(user=user).prefetch_related('goals', 'tasks'))
+    total = len(skills)
+    counts = {key: sum(s.status == key for s in skills) for key, _ in Skill.STATUSES}
+    overall = round(sum(s.progress for s in skills) / total) if total else 0
+
+    days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+    per_day = Counter(timezone.localtime(a.created_at).date()
+                      for a in Activity.objects.filter(user=user, created_at__date__gte=days[0]))
+    top = sorted(skills, key=lambda s: -s.progress)[:8]
+    tasks = Task.objects.filter(user=user)
+    goals = Goal.objects.filter(user=user)
+    charts = {
+        'skills': {'labels': [s.name for s in top], 'values': [s.progress for s in top]},
+        'activity': {'labels': [d.strftime('%a %d') for d in days], 'values': [per_day.get(d, 0) for d in days]},
+    }
+    my_courses = [{'course': e.course, 'progress': e.course.progress_for(user)}
+                  for e in Enrollment.objects.filter(user=user).select_related('course')[:3]]
+    return render(request, 'tracker/dashboard.html', {
+        'my_courses': my_courses,
+        'total': total, 'counts': counts, 'overall': overall, 'charts': charts,
+        'recent': Activity.objects.filter(user=user)[:8],
+        'upcoming': tasks.filter(completed=False)[:5],
+        'pending_tasks': tasks.filter(completed=False).count(),
+        'active_goals': goals.filter(progress__lt=100).count(),
+        'done_goals': goals.filter(progress__gte=100).count(),
+    })
+
+
+@login_required
+def progress(request):
+    user = request.user
+    skills = list(Skill.objects.filter(user=user).prefetch_related('goals', 'tasks'))
+    by_cat = {}
+    for s in skills:
+        by_cat.setdefault(s.get_category_display(), []).append(s.progress)
+    charts = {'category': {'labels': list(by_cat), 'values': [round(sum(v) / len(v)) for v in by_cat.values()]}}
+    return render(request, 'tracker/progress.html', {
+        'skills': sorted(skills, key=lambda s: -s.progress), 'charts': charts,
+        'goals': Goal.objects.filter(user=user).select_related('skill'),
+        'history': Activity.objects.filter(user=user)[:50],
+    })
+
+
+# ---- CRUD (every query is scoped to request.user) ----
+class Owned(LoginRequiredMixin):
+    label = ''
+
+    def get_queryset(self):
+        return self.model.objects.filter(user=self.request.user)
+
+
+class SaveView(Owned):
+    template_name = 'tracker/form.html'
+    verb = ''
+
+    def get_form_kwargs(self):
+        kw = super().get_form_kwargs()
+        kw['user'] = self.request.user
+        return kw
+
+    def form_valid(self, form):
+        form.instance.user = self.request.user
+        response = super().form_valid(form)
+        log(self.request.user, f'{self.verb} {self.label}: {self.object}')
+        messages.success(self.request, f'{self.label.capitalize()} saved.')
+        return response
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        ctx['form_title'] = f"{'Edit' if getattr(self, 'object', None) else 'Add'} {self.label}"
+        ctx['cancel_url'] = self.success_url
+        return ctx
+
+
+class RemoveView(Owned, DeleteView):
+    template_name = 'tracker/confirm_delete.html'
+
+    def form_valid(self, form):
+        name = str(self.object)
+        response = super().form_valid(form)
+        log(self.request.user, f'Deleted {self.label}: {name}')
+        messages.success(self.request, f'{self.label.capitalize()} deleted.')
+        return response
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        ctx.update(label=self.label, cancel_url=self.success_url)
+        return ctx
+
+
+def match_course(name, courses):
+    """Course a skill opens when not linked explicitly: same title, or a unique title that starts
+    with the skill name (so 'Python' opens 'Python Programming')."""
+    n = name.strip().lower()
+    for c in courses:
+        if c.title.lower() == n:
+            return c
+    starts = [c for c in courses if len(n) >= 3 and c.title.lower().startswith(n)]
+    return starts[0] if len(starts) == 1 else None
+
+
+class SkillList(Owned, ListView):
+    model, template_name, context_object_name = Skill, 'tracker/skill_list.html', 'skills'
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related('course').prefetch_related('goals', 'tasks')
+        status = self.request.GET.get('status')
+        return qs.filter(status=status) if status in dict(Skill.STATUSES) else qs
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        courses = list(Course.objects.all())
+        ctx['skills'] = skills = list(ctx['skills'])
+        for sk in skills:
+            sk.link = sk.course or match_course(sk.name, courses)
+        ctx.update(statuses=Skill.STATUSES, current=self.request.GET.get('status', ''))
+        return ctx
+
+
+class CourseLinked:
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        if self.object.course_id:
+            ensure_enrolled(self.request.user, self.object.course, skill=self.object)
+        return response
+
+
+class SkillCreate(CourseLinked, SaveView, CreateView):
+    model, form_class, label, verb, success_url = Skill, SkillForm, 'skill', 'Added', reverse_lazy('skills')
+
+
+class SkillUpdate(CourseLinked, SaveView, UpdateView):
+    model, form_class, label, verb, success_url = Skill, SkillForm, 'skill', 'Updated', reverse_lazy('skills')
+
+
+class SkillDelete(RemoveView):
+    model, label, success_url = Skill, 'skill', reverse_lazy('skills')
+
+
+class GoalList(Owned, ListView):
+    model, template_name, context_object_name = Goal, 'tracker/goal_list.html', 'goals'
+
+    def get_queryset(self):
+        return super().get_queryset().select_related('skill')
+
+
+class GoalCreate(SaveView, CreateView):
+    model, form_class, label, verb, success_url = Goal, GoalForm, 'goal', 'Added', reverse_lazy('goals')
+
+
+class GoalUpdate(SaveView, UpdateView):
+    model, form_class, label, verb, success_url = Goal, GoalForm, 'goal', 'Updated', reverse_lazy('goals')
+
+
+class GoalDelete(RemoveView):
+    model, label, success_url = Goal, 'goal', reverse_lazy('goals')
+
+
+@login_required
+@require_POST
+def goal_progress(request, pk):
+    goal = get_object_or_404(Goal, pk=pk, user=request.user)
+    try:
+        value = int(request.POST.get('progress', ''))
+        if not 0 <= value <= 100:
+            raise ValueError
+    except ValueError:
+        messages.error(request, 'Enter a progress value between 0 and 100.')
+        return redirect('goals')
+    goal.progress = value
+    goal.save(update_fields=['progress'])
+    log(request.user, f'Goal "{goal}" is now {value}%' + (' (completed)' if value == 100 else ''))
+    messages.success(request, 'Progress updated.')
+    return redirect('goals')
+
+
+class TaskList(Owned, ListView):
+    model, template_name, context_object_name = Task, 'tracker/task_list.html', 'tasks'
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related('skill')
+        view, kind = self.request.GET.get('view', 'pending'), self.request.GET.get('type', '')
+        if view == 'pending':
+            qs = qs.filter(completed=False)
+        elif view == 'completed':
+            qs = qs.filter(completed=True)
+        return qs.filter(task_type=kind) if kind in ('daily', 'weekly') else qs
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        base = Task.objects.filter(user=self.request.user)
+        ctx.update(view=self.request.GET.get('view', 'pending'), kind=self.request.GET.get('type', ''),
+                   n_pending=base.filter(completed=False).count(), n_done=base.filter(completed=True).count())
+        return ctx
+
+
+class TaskCreate(SaveView, CreateView):
+    model, form_class, label, verb, success_url = Task, TaskForm, 'task', 'Added', reverse_lazy('tasks')
+
+
+class TaskUpdate(SaveView, UpdateView):
+    model, form_class, label, verb, success_url = Task, TaskForm, 'task', 'Updated', reverse_lazy('tasks')
+
+
+class TaskDelete(RemoveView):
+    model, label, success_url = Task, 'task', reverse_lazy('tasks')
+
+
+@login_required
+@require_POST
+def task_toggle(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.completed = not task.completed
+    task.completed_at = timezone.now() if task.completed else None
+    task.save(update_fields=['completed', 'completed_at'])
+    log(request.user, f'{"Completed" if task.completed else "Reopened"} task: {task}')
+    return redirect(request.POST.get('next') or 'tasks')
+
+
+# ---------------------------------------------------------------------------
+# Courses, roadmap and practical labs
+# ---------------------------------------------------------------------------
+def ensure_enrolled(user, course, skill=None):
+    """Enrol the user in a course and keep one Skill linked to it."""
+    enrolment, created = Enrollment.objects.get_or_create(user=user, course=course)
+    if skill is None:
+        skill = (Skill.objects.filter(user=user, course=course).first()
+                 or Skill.objects.filter(user=user, name__iexact=course.title).first())
+    if skill is None:
+        skill = Skill(user=user, name=course.title, category=course.skill_category, priority=2)
+    changed = skill.course_id != course.pk or skill.status == 'not_started' or not skill.pk
+    skill.course = course
+    if skill.status == 'not_started':
+        skill.status = 'in_progress'
+    if changed:
+        skill.save()
+    if created:
+        log(user, f'Enrolled in course: {course.title}')
+    return enrolment
+
+
+def safe_next(request, fallback):
+    nxt = request.POST.get('next', '')
+    ok = url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()})
+    return nxt if ok else fallback
+
+
+def lab_row(user, lab):
+    done, total = lab.progress_for(user)
+    status = 'completed' if total and done >= total else 'in_progress' if done else 'not_started'
+    return {'lab': lab, 'done': done, 'total': total, 'pct': round(100 * done / total) if total else 0, 'status': status}
+
+
+def modules_with_state(user, course):
+    done_ids = set(ModuleProgress.objects.filter(user=user, module__course=course).values_list('module_id', flat=True))
+    modules = list(course.modules.all())
+    for m in modules:
+        m.done = m.pk in done_ids
+    return modules
+
+
+@login_required
+def course_list(request):
+    categories = sorted(set(Course.objects.values_list('category', flat=True)))
+    current = request.GET.get('category', '')
+    courses = Course.objects.prefetch_related('modules', 'labs')
+    if current in categories:
+        courses = courses.filter(category=current)
+    enrolled = set(Enrollment.objects.filter(user=request.user).values_list('course_id', flat=True))
+    items = [{'c': c, 'enrolled': c.pk in enrolled, 'progress': c.progress_for(request.user) if c.pk in enrolled else 0}
+             for c in courses]
+    return render(request, 'tracker/course_list.html', {'items': items, 'categories': categories, 'current': current})
+
+
+@login_required
+def course_detail(request, slug):
+    course = get_object_or_404(Course, slug=slug)
+    return render(request, 'tracker/course_detail.html', {
+        'course': course, 'modules': modules_with_state(request.user, course),
+        'labs': [lab_row(request.user, l) for l in course.labs.all()],
+        'enrolled': Enrollment.objects.filter(user=request.user, course=course).exists(),
+        'progress': course.progress_for(request.user)})
+
+
+@login_required
+@require_POST
+def course_enroll(request, slug):
+    course = get_object_or_404(Course, slug=slug)
+    ensure_enrolled(request.user, course)
+    messages.success(request, f'Enrolled in {course.title}. It was added to your skills.')
+    return redirect('course_detail', slug=slug)
+
+
+@login_required
+def roadmap(request):
+    rows = []
+    for e in Enrollment.objects.filter(user=request.user).select_related('course'):
+        rows.append({'course': e.course, 'progress': e.course.progress_for(request.user),
+                     'modules': modules_with_state(request.user, e.course)})
+    return render(request, 'tracker/roadmap.html', {'rows': rows})
+
+
+@login_required
+@require_POST
+def module_toggle(request, pk):
+    module = get_object_or_404(Module, pk=pk)
+    ensure_enrolled(request.user, module.course)
+    obj, created = ModuleProgress.objects.get_or_create(user=request.user, module=module)
+    if created:
+        log(request.user, f'Finished module: {module.title}')
+    else:
+        obj.delete()
+    return redirect(safe_next(request, reverse_lazy('roadmap')))
+
+
+@login_required
+def lab_list(request):
+    tags = sorted(set(Lab.objects.values_list('tag', flat=True)))
+    current = request.GET.get('tag', '')
+    labs = Lab.objects.select_related('course')
+    if current in tags:
+        labs = labs.filter(tag=current)
+    rows = [lab_row(request.user, l) for l in labs]
+    return render(request, 'tracker/lab_list.html', {
+        'rows': rows, 'tags': tags, 'current': current,
+        'approved': sum(r['status'] == 'completed' for r in rows), 'total': len(rows)})
+
+
+@login_required
+def lab_detail(request, code):
+    lab = get_object_or_404(Lab.objects.select_related('course'), code=code)
+    lp = LabProgress.objects.filter(user=request.user, lab=lab).first() or LabProgress(user=request.user, lab=lab)
+    done = lp.done_set
+    steps = [{'i': i, 'text': t, 'done': i in done} for i, t in enumerate(lab.steps_list)]
+    row = lab_row(request.user, lab)
+    return render(request, 'tracker/lab_detail.html', {'lab': lab, 'steps': steps, 'notes': lp.notes, 'row': row})
+
+
+@login_required
+@require_POST
+def lab_step(request, code, idx):
+    lab = get_object_or_404(Lab, code=code)
+    if not 0 <= idx < lab.step_count:
+        return redirect('lab_detail', code=code)
+    ensure_enrolled(request.user, lab.course)
+    lp, _ = LabProgress.objects.get_or_create(user=request.user, lab=lab)
+    done = lp.done_set
+    done.symmetric_difference_update({idx})
+    lp.set_done(done)
+    lp.save()
+    if lp.is_complete:
+        log(request.user, f'Completed lab: {lab.code} {lab.title}')
+    return redirect(reverse_lazy('lab_detail', args=[code]) + f'#step-{idx}')
+
+
+@login_required
+@require_POST
+def lab_notes(request, code):
+    lab = get_object_or_404(Lab, code=code)
+    lp, _ = LabProgress.objects.get_or_create(user=request.user, lab=lab)
+    lp.notes = request.POST.get('notes', '')[:5000]
+    lp.save(update_fields=['notes', 'updated_at'])
+    messages.success(request, 'Notes saved.')
+    return redirect('lab_detail', code=code)
+
+
+@login_required
+@require_POST
+def lab_reset(request, code):
+    lab = get_object_or_404(Lab, code=code)
+    LabProgress.objects.filter(user=request.user, lab=lab).update(done='')
+    messages.success(request, 'Lab progress reset.')
+    return redirect('lab_detail', code=code)
+
+
+def _pdf_response(data, name):
+    resp = HttpResponse(data, content_type='application/pdf')
+    resp['Content-Disposition'] = f'attachment; filename="{name}.pdf"'
+    return resp
+
+
+@login_required
+def lab_pdf(request, code):
+    lab = get_object_or_404(Lab.objects.select_related('course'), code=code)
+    sections = [
+        ('1. Problem Statement', 'text', lab.problem), ('2. Required Environment', 'text', lab.environment),
+        ('3. Prerequisites', 'text', lab.prerequisites), ('4. Step-by-step Procedure', 'numbered', lab.steps_list),
+        ('5. Verified Execution Commands', 'code', lab.commands_list), ('6. Expected Result', 'text', lab.expected),
+        ('7. Validation Instructions', 'text', lab.validation),
+        ('8. Common Errors & Root Causes', 'list', [f'Error: {e}. Fix: {f}' for e, f in lab.errors_list]),
+        ('9. Troubleshooting Workflow', 'list', lab.troubleshooting_list)]
+    sub = f'{lab.code} | {lab.tag} | {lab.difficulty} | {lab.minutes} mins | Course: {lab.course.title}'
+    return _pdf_response(render_pdf(lab.title, sub, sections), lab.code)
+
+
+@login_required
+def course_pdf(request, slug):
+    course = get_object_or_404(Course, slug=slug)
+    sections = [('Overview', 'text', course.summary),
+                ('Learning Roadmap', 'numbered', [f'{m.title}: {m.summary}' if m.summary else m.title for m in course.modules.all()]),
+                ('Practical Labs', 'list', [f'{l.code}: {l.title} ({l.minutes} mins)' for l in course.labs.all()])]
+    sub = f'{course.get_level_display()} | {course.category} | about {course.hours} hours'
+    return _pdf_response(render_pdf(course.title, sub, sections), course.slug)

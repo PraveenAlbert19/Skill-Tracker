@@ -1,0 +1,15 @@
+{% extends 'tracker/base.html' %}{% block title %}Practical labs{% endblock %}
+{% block heading %}Practical labs{% endblock %}
+{% block actions %}<span class="chip ok mono">Completed {{ approved }} / {{ total }}</span>{% endblock %}
+{% block content %}
+<div class="pills"><a class="{% if not current %}on{% endif %}" href="{% url 'labs' %}">All</a>
+{% for t in tags %}<a class="{% if current == t %}on{% endif %}" href="?tag={{ t }}">{{ t }}</a>{% endfor %}</div>
+{% for r in rows %}
+<a class="card lab-card" href="{% url 'lab_detail' r.lab.code %}">
+  <div class="between"><div class="tags"><span class="code-chip">{{ r.lab.code }}</span><span class="chip">{{ r.lab.tag }}</span><span class="chip">{{ r.lab.difficulty }}</span><span class="chip mono">{{ r.lab.minutes }} mins</span></div>
+    <span class="chip {% if r.status == 'completed' %}ok{% endif %}">{% if r.status == 'completed' %}Completed{% elif r.status == 'in_progress' %}In progress{% else %}Not started{% endif %}</span></div>
+  <h3>{{ r.lab.title }}</h3><p class="muted">{{ r.lab.problem|truncatechars:170 }}</p>
+  <div class="between"><small>{{ r.done }} of {{ r.total }} steps</small><small>{{ r.lab.course.title }}</small></div>{% include 'tracker/_bar.html' with value=r.pct %}
+</a>
+{% empty %}<div class="card empty"><h2>No labs found</h2><p>Run <code>python manage.py seed_content</code> to load the built-in labs.</p></div>{% endfor %}
+{% endblock %}

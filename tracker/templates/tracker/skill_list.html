@@ -1,0 +1,23 @@
+{% extends 'tracker/base.html' %}{% block title %}Skills{% endblock %}
+{% block heading %}Skills{% endblock %}
+{% block actions %}<a class="btn primary" href="{% url 'skill_add' %}">Add skill</a>{% endblock %}
+{% block content %}
+<div class="pills"><a class="{% if not current %}on{% endif %}" href="{% url 'skills' %}">All</a>
+{% for k,l in statuses %}<a class="{% if current == k %}on{% endif %}" href="?status={{ k }}">{{ l }}</a>{% endfor %}</div>
+<div class="grid cards">
+{% for s in skills %}
+  <article class="card skill{% if s.link %} has-link{% endif %}">
+    <div class="between"><span class="chip st-{{ s.status }}">{{ s.get_status_display }}</span><span class="chip pr-{{ s.priority }}">{{ s.get_priority_display }} priority</span></div>
+    <h3>{% if s.link %}<a class="stretch" href="{% url 'course_detail' s.link.slug %}" title="Open the {{ s.link.title }} course and roadmap">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</h3><p class="muted">{{ s.get_category_display }}</p>
+    {% if s.description %}<p>{{ s.description|truncatechars:90 }}</p>{% endif %}
+    {% if s.link %}<div class="course-pill" style="--accent:{{ s.link.accent }}"><span>Course: {{ s.link.title }}</span><strong>View roadmap &rarr;</strong></div>
+    {% else %}<small class="muted nolink">No linked course. <a class="above" href="{% url 'courses' %}">Browse courses</a></small>{% endif %}
+    <div class="between"><small>{{ s.goals.all|length }} goal{{ s.goals.all|length|pluralize }}</small><strong>{{ s.progress }}%</strong></div>
+    {% include 'tracker/_bar.html' with value=s.progress %}
+    <div class="row"><a class="btn sm" href="{% url 'skill_edit' s.pk %}">Edit</a><a class="btn sm danger-o" href="{% url 'skill_delete' s.pk %}">Delete</a></div>
+  </article>
+{% empty %}
+  <div class="card empty wide"><h2>No skills here yet</h2><p>{% if current %}No skills have this status.{% else %}Add a skill to start tracking it.{% endif %}</p><a class="btn primary" href="{% url 'skill_add' %}">Add skill</a></div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<ol class="timeline">
+{% for m in modules %}
+  <li class="node {% if m.done %}done{% endif %}">
+    <form method="post" action="{% url 'module_toggle' m.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="check dot" aria-label="{% if m.done %}Mark not finished{% else %}Mark finished{% endif %}: {{ m.title }}">{% if m.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</button></form>
+    <div><strong>{{ m.title }}</strong>{% if m.summary %}<small class="muted">{{ m.summary }}</small>{% endif %}</div>
+  </li>
+{% endfor %}
+</ol>

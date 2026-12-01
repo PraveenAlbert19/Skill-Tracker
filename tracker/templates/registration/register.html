@@ -1,0 +1,13 @@
+{% extends 'tracker/auth_base.html' %}{% block title %}Create account{% endblock %}
+{% block form %}
+<form method="post" class="card auth-card">{% csrf_token %}
+  <h1>Join JosTEL Skill Track</h1>
+  {% for f in form %}
+  <label>{{ f.label }}{{ f }}
+    {% if f.help_text %}<small class="help">{{ f.help_text|safe }}</small>{% endif %}
+    {% for e in f.errors %}<small class="err">{{ e }}</small>{% endfor %}</label>
+  {% endfor %}
+  <button class="btn primary block">Create account</button>
+  <p class="muted">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+</form>
+{% endblock %}

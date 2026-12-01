@@ -1,0 +1,40 @@
+{% extends 'tracker/base.html' %}{% block title %}{{ lab.code }}{% endblock %}
+{% block heading %}Practical lab{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'lab_pdf' lab.code %}">Download PDF</a>{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'labs' %}">&larr; All labs</a>
+<article class="lab">
+  <header class="card lab-head">
+    <div class="tags"><span class="code-chip">{{ lab.code }}</span><span class="chip">{{ lab.tag }}</span><span class="chip">{{ lab.difficulty }}</span><span class="chip mono">{{ lab.minutes }} mins</span>
+      <a class="chip" href="{% url 'course_detail' lab.course.slug %}">{{ lab.course.title }}</a></div>
+    <h2>{{ lab.title }}</h2>
+    <div class="between"><small>{{ row.done }} of {{ row.total }} steps complete</small>{% if row.status == 'completed' %}<span class="chip ok">Lab completed</span>{% endif %}</div>
+    {% include 'tracker/_bar.html' with value=row.pct %}
+  </header>
+  <section class="card sec"><h4>1. Problem statement</h4><p>{{ lab.problem|linebreaksbr }}</p></section>
+  <div class="grid two">
+    <section class="card sec"><h4>2. Required environment</h4><p>{{ lab.environment|linebreaksbr }}</p></section>
+    <section class="card sec"><h4>3. Prerequisites</h4><p>{{ lab.prerequisites|linebreaksbr }}</p></section>
+  </div>
+  <section class="card sec"><h4>4. Step-by-step procedure</h4>
+    <ol class="steps">{% for s in steps %}<li id="step-{{ s.i }}" class="{% if s.done %}done{% endif %}">
+      <form method="post" action="{% url 'lab_step' lab.code s.i %}">{% csrf_token %}<button class="check" aria-label="{% if s.done %}Mark step not done{% else %}Mark step done{% endif %}">{% if s.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</button></form>
+      <span>{{ s.text }}</span></li>{% endfor %}</ol>
+    <form method="post" action="{% url 'lab_reset' lab.code %}" class="row">{% csrf_token %}<button class="btn sm danger-o">Reset lab progress</button></form>
+  </section>
+  <section class="card sec"><div class="between"><h4>5. Verified execution commands</h4><button type="button" class="btn sm" data-copy-all>Copy all</button></div>
+    <div class="term" id="term">{% for c in lab.commands_list %}<div class="term-line"><span class="prompt">$</span><code>{{ c }}</code>
+      <button type="button" class="copy" data-copy="{{ c }}" aria-label="Copy command">Copy</button></div>{% endfor %}</div></section>
+  <div class="grid two">
+    <section class="card sec"><h4>6. Expected result</h4><p>{{ lab.expected|linebreaksbr }}</p></section>
+    <section class="card sec"><h4>7. Validation instructions</h4><p>{{ lab.validation|linebreaksbr }}</p></section>
+  </div>
+  <section class="card sec"><h4>8. Common errors &amp; root causes</h4>
+    <div class="grid two">{% for e, f in lab.errors_list %}<div class="err-card"><strong>Error: {{ e }}</strong><p class="fixbox">Fix: {{ f }}</p></div>{% endfor %}</div></section>
+  <section class="card sec"><h4>9. Troubleshooting workflow</h4><ul class="trouble">{% for t in lab.troubleshooting_list %}<li><code>{{ t }}</code></li>{% endfor %}</ul></section>
+  <section class="card sec"><h4>My notes &amp; evidence</h4>
+    <form method="post" action="{% url 'lab_notes' lab.code %}">{% csrf_token %}
+      <textarea class="input" name="notes" rows="4" maxlength="5000" placeholder="Paste command output, links or what you learned">{{ notes }}</textarea>
+      <div class="row"><button class="btn primary">Save notes</button></div></form></section>
+</article>
+{% endblock %}
