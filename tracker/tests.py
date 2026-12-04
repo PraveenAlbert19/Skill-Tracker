@@ -159,7 +159,7 @@ class LearningTests(Base):
         from .models import Module, ModuleProgress
         m = Module.objects.first()
         r = self.client.post(reverse('module_toggle', args=[m.pk]), {'next': 'https://evil.example/'})
-        self.assertEqual(r.url, reverse('roadmap'))
+        self.assertEqual(r.url, f"{reverse('roadmap')}#mod-{m.pk}")
         self.assertTrue(ModuleProgress.objects.filter(user=self.u, module=m).exists())
         self.client.post(reverse('module_toggle', args=[m.pk]))
         self.assertFalse(ModuleProgress.objects.filter(user=self.u, module=m).exists())
@@ -273,7 +273,9 @@ class CourseSkillSyncTests(Base):
         self.assertGreaterEqual(response.context['counts']['completed'], 1)
 
     def test_manual_completed_skill_is_not_demoted_on_read(self):
-        skill = Skill.objects.create(user=self.u, name='Manual completion', status='completed')
+        from .models import Course
+        course = Course.objects.get(slug='git-cicd')
+        skill = Skill.objects.create(user=self.u, course=course, name='Manual completion', status='completed')
         self.client.get(reverse('skills'))
         self.client.get(reverse('dashboard'))
         skill.refresh_from_db()
