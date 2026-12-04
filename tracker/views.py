@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse_lazy
@@ -379,17 +379,34 @@ def lab_detail(request, code):
 @login_required
 @require_POST
 def lab_step(request, code, idx):
-    lab = get_object_or_404(Lab, code=code)
+    lab = get_object_or_404(Lab.objects.select_related('course'), code=code)
     if not 0 <= idx < lab.step_count:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'error': 'Invalid step.'}, status=400)
         return redirect('lab_detail', code=code)
+
     ensure_enrolled(request.user, lab.course)
     lp, _ = LabProgress.objects.get_or_create(user=request.user, lab=lab)
     done = lp.done_set
+    was_complete = lp.is_complete
     done.symmetric_difference_update({idx})
     lp.set_done(done)
     lp.save()
-    if lp.is_complete:
+
+    if lp.is_complete and not was_complete:
         log(request.user, f'Completed lab: {lab.code} {lab.title}')
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        row = lab_row(request.user, lab)
+        return JsonResponse({
+            'success': True,
+            'step_done': idx in done,
+            'done': row['done'],
+            'total': row['total'],
+            'percentage': row['pct'],
+            'status': row['status'],
+        })
+
     return redirect(reverse_lazy('lab_detail', args=[code]) + f'#step-{idx}')
 
 
