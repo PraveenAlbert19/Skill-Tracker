@@ -40,5 +40,70 @@
       <textarea class="input" name="notes" rows="4" maxlength="5000" placeholder="Paste command output, links or what you learned">{{ notes }}</textarea>
       <div class="row"><button class="btn primary">Save notes</button></div></form></section>
 </article>
-{% endblock %}
 
+{% block scripts %}
+<script>
+(function () {
+  if (window.__skillTrackLabAjaxInstalled) return;
+  window.__skillTrackLabAjaxInstalled = true;
+
+  document.addEventListener('submit', async function (event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('.lab-step-form')) return;
+    event.preventDefault();
+
+    const button = form.querySelector('.lab-check');
+    const item = form.closest('.steps li');
+    if (!button || !item || button.disabled) return;
+
+    button.disabled = true;
+    item.classList.add('saving');
+
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        credentials: 'same-origin',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Unable to save this step.');
+      }
+
+      item.classList.toggle('done', data.step_done);
+      button.setAttribute('aria-pressed', String(data.step_done));
+      button.setAttribute('aria-label', data.step_done ? 'Mark step not done' : 'Mark step done');
+      button.textContent = data.step_done
+        ? '✓'
+        : String(Array.prototype.indexOf.call(item.parentElement.children, item) + 1);
+
+      const count = document.querySelector('[data-lab-count]');
+      if (count) count.textContent = data.done + ' of ' + data.total + ' steps complete';
+
+      const progress = document.querySelector('[data-lab-progress]');
+      if (progress) {
+        progress.setAttribute('aria-valuenow', data.percentage);
+        const fill = progress.querySelector('span');
+        if (fill) fill.style.width = data.percentage + '%';
+      }
+
+      const status = document.querySelector('[data-lab-status]');
+      if (status) status.hidden = data.status !== 'completed';
+
+      item.classList.add('saved');
+      window.setTimeout(() => item.classList.remove('saved'), 650);
+    } catch (error) {
+      window.alert(error.message || 'Could not save progress. Please try again.');
+    } finally {
+      item.classList.remove('saving');
+      button.disabled = false;
+    }
+  }, true);
+})();
+</script>
+{% endblock %}
