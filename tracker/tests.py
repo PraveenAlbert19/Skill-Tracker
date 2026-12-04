@@ -238,3 +238,57 @@ class CourseMatchTests(Base):
         self.assertEqual(match_course('docker', courses).slug, 'docker-containers')
         self.assertIsNone(match_course('Network Based', courses))
         self.assertIsNone(match_course('Go', courses))
+
+
+class CourseSkillSyncTests(Base):
+    def test_finishing_course_and_unticking_module_syncs_skill_status(self):
+        from .models import Course, Module, Lab, ModuleProgress
+        c = Course.objects.get(slug='git-cicd')
+        self.client.post(reverse('course_enroll', args=[c.slug]))
+        skill = Skill.objects.get(user=self.u, course=c)
+        for module in c.modules.all():
+            self.client.post(reverse('module_toggle', args=[module.pk]))
+        for lab in c.labs.all():
+            for idx in range(lab.step_count):
+                self.client.post(reverse('lab_step', args=[lab.code, idx]))
+        skill.refresh_from_db()
+        self.assertEqual(c.progress_for(self.u), 100)
+        self.assertEqual(skill.status, 'completed')
+        first_module = c.modules.first()
+        self.client.post(reverse('module_toggle', args=[first_module.pk]))
+        skill.refresh_from_db()
+        self.assertEqual(skill.status, 'in_progress')
+
+    def test_dashboard_counts_completed_course_linked_skill(self):
+        from .models import Course, Module
+        c = Course.objects.get(slug='git-cicd')
+        self.client.post(reverse('course_enroll', args=[c.slug]))
+        for module in c.modules.all():
+            self.client.post(reverse('module_toggle', args=[module.pk]))
+        from .models import Lab
+        for lab in c.labs.all():
+            for idx in range(lab.step_count):
+                self.client.post(reverse('lab_step', args=[lab.code, idx]))
+        response = self.client.get(reverse('dashboard'))
+        self.assertGreaterEqual(response.context['counts']['completed'], 1)
+
+    def test_manual_completed_skill_is_not_demoted_on_read(self):
+        skill = Skill.objects.create(user=self.u, name='Manual completion', status='completed')
+        self.client.get(reverse('skills'))
+        self.client.get(reverse('dashboard'))
+        skill.refresh_from_db()
+        self.assertEqual(skill.status, 'completed')
+
+    def test_course_options_include_category_and_module_redirect_anchor(self):
+        from .models import Course, Module
+        c = Course.objects.get(slug='docker-containers')
+        response = self.client.get(reverse('skill_add'))
+        self.assertContains(response, f'data-category="{c.skill_category}"')
+        module = c.modules.first()
+        result = self.client.post(reverse('module_toggle', args=[module.pk]), {'next': reverse('roadmap')})
+        self.assertTrue(result.url.endswith(f'#mod-{module.pk}'))
+
+    def test_completed_lab_step_check_css_exists(self):
+        from pathlib import Path
+        css_path = Path(__file__).resolve().parent / 'static' / 'tracker' / 'css' / 'style.css'
+        self.assertIn('.steps li.done .check{background:var(--g-green)', css_path.read_text())
