@@ -21,12 +21,20 @@ class ScopedForm(forms.ModelForm):
 
 
 class CourseSelect(forms.Select):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.category_map = {}
+
     def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
         option = super().create_option(name, value, label, selected, index, subindex=subindex, attrs=attrs)
         raw_value = getattr(value, 'value', value)
         instance = getattr(value, 'instance', None)
-        if raw_value not in (None, '') and instance is not None:
-            option['attrs']['data-category'] = instance.skill_category
+        if raw_value not in (None, ''):
+            category = self.category_map.get(str(raw_value))
+            if category is None and instance is not None:
+                category = instance.skill_category
+            if category:
+                option['attrs']['data-category'] = category
         return option
 
 
@@ -46,6 +54,7 @@ class SkillForm(ScopedForm):
         self.fields['course'].queryset = Course.objects.all()
         self.fields['course'].empty_label = 'None (custom skill)'
         self.course_categories = {str(c.pk): c.skill_category for c in Course.objects.all()}
+        self.fields['course'].widget.category_map = self.course_categories
 
     def clean_name(self):
         name = self.cleaned_data['name'].strip()
