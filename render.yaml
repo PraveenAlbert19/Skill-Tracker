@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: skilltrack
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
+    startCommand: gunicorn config.wsgi:application
+    healthCheckPath: /login/
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        value: skilltrack_app.pamxdcmtpakstspwtufv
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_HOST
+        value: aws-1-ap-southeast-1.pooler.supabase.com
+      - key: DB_PORT
+        value: "5432"
