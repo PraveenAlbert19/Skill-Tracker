@@ -65,27 +65,111 @@
   });
 })();
 
-// ===== copy buttons for lab commands =====
-(function () {
-  function copy(text, btn) {
-    var done = function () { var old = btn.textContent; btn.textContent = 'Copied'; btn.classList.add('ok');
-      setTimeout(function () { btn.textContent = old; btn.classList.remove('ok'); }, 1400); };
-    if (navigator.clipboard && window.isSecureContext !== false) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
-    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
-      try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
-  }
-  document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { copy(b.dataset.copy, b); }); });
-  var all = document.querySelector('[data-copy-all]');
-  if (all) all.addEventListener('click', function () {
-    copy(Array.prototype.map.call(document.querySelectorAll('#term code'), function (c) { return c.textContent; }).join('\n'), all);
-  });
-})();
+// Skill form: select course name/category defaults only when explicitly changed.
+document.addEventListener('change', function (event) {
+  if (!event.target.matches('#id_course')) return;
+  var select = event.target;
+  var name = document.getElementById('id_name');
+  var category = document.getElementById('id_category');
+  var option = select.options[select.selectedIndex];
+  if (name && !name.value.trim() && select.value) name.value = option.text;
+  if (category && option && option.dataset.category) category.value = option.dataset.category;
+});
 
-// skill form: choosing a course fills the name when it is empty
-(function () {
-  var sel = document.getElementById('id_course'), name = document.getElementById('id_name');
-  if (!sel || !name) return;
-  sel.addEventListener('change', function () {
-    if (!name.value.trim() && sel.value) name.value = sel.options[sel.selectedIndex].text;
-  });
-})();
+// Lab copy controls use delegation because .content is refreshed after progress changes.
+document.addEventListener('click', function (event) {
+  var button = event.target.closest('[data-copy], [data-copy-all]');
+  if (!button) return;
+  var text = button.hasAttribute('data-copy')
+    ? button.dataset.copy
+    : Array.prototype.map.call(document.querySelectorAll('#term code'), function (code) {
+        return code.textContent;
+      }).join('\\n');
+  copyText(text, button);
+});
+
+function copyText(text, button) {
+  function copied() {
+    var old = button.textContent;
+    button.textContent = 'Copied';
+    button.classList.add('ok');
+    window.setTimeout(function () {
+      button.textContent = old;
+      button.classList.remove('ok');
+    }, 1400);
+  }
+  function fallback() {
+    var area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); copied(); } catch (error) {}
+    area.remove();
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(copied, fallback);
+  } else {
+    fallback();
+  }
+}
+
+// Lab-step and roadmap-module progress: POST once, then refresh only .content.
+document.addEventListener('submit', async function (event) {
+  var form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.matches('.steps form, .node form')) return;
+  event.preventDefault();
+
+  var button = form.querySelector('button[type="submit"], button:not([type])');
+  if (button && button.disabled) return;
+  if (button) button.disabled = true;
+
+  var content = document.querySelector('.content');
+  var scrollTop = window.scrollY;
+  var postSucceeded = false;
+
+  try {
+    var response = await fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json'
+      }
+    });
+    if (!response.ok) throw new Error('Progress update failed.');
+    var result = await response.json();
+    if (!result.success) throw new Error(result.error || 'Progress update failed.');
+    postSucceeded = true;
+
+    var pageResponse = await fetch(window.location.href, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    });
+    if (!pageResponse.ok) throw new Error('Could not refresh the updated content.');
+    var html = await pageResponse.text();
+    var parsed = new DOMParser().parseFromString(html, 'text/html');
+    var freshContent = parsed.querySelector('.content');
+    if (!content || !freshContent) throw new Error('Updated content was not found.');
+
+    content.classList.add('swap');
+    content.innerHTML = freshContent.innerHTML;
+    window.scrollTo(window.scrollX, scrollTop);
+    requestAnimationFrame(function () {
+      content.classList.remove('swap');
+      window.scrollTo(window.scrollX, scrollTop);
+    });
+  } catch (error) {
+    if (!postSucceeded) {
+      // If the POST itself failed, allow the browser's normal form submission fallback.
+      form.removeEventListener('submit', arguments.callee);
+      HTMLFormElement.prototype.submit.call(form);
+      return;
+    }
+    // The write succeeded; do not submit it again and accidentally toggle it back.
+    window.location.reload();
+  } finally {
+    if (button && button.isConnected) button.disabled = false;
+  }
+}, true);
