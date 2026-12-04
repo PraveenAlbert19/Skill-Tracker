@@ -242,3 +242,43 @@ a.card,a.card:hover,a.card *{text-decoration:none}
 .course-pill span{color:var(--muted)}.course-pill strong{color:#8fb0ff;white-space:nowrap;transition:transform .2s}
 .skill.has-link:hover .course-pill strong{transform:translateX(4px)}
 .nolink{display:block;margin:.2rem 0 .9rem}
+
+
+/* ===== Practical lab checkbox refresh-free interaction ===== */
+.steps li {
+  min-height: 58px;
+  padding: 10px 14px;
+  gap: 14px;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.steps li.done {
+  background: rgba(47, 211, 138, .09);
+  border-color: rgba(47, 211, 138, .42);
+}
+.steps .lab-step-form { margin: 0; flex: 0 0 auto; }
+.steps .lab-check {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  border: 2px solid #6475a8;
+  background: rgba(143, 156, 196, .08);
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.steps .lab-check:hover {
+  border-color: var(--cyan);
+  background: rgba(34, 211, 238, .12);
+  transform: translateY(-1px) scale(1.05);
+}
+.steps li.done .lab-check {
+  background: var(--g-green);
+  border-color: transparent;
+  color: #04281b;
+}
+.steps li.saving .lab-check { opacity: .65; cursor: wait; }
+.steps li.saved { border-color: rgba(47, 211, 138, .65); box-shadow: 0 0 0 2px rgba(47, 211, 138, .08); }
+.steps .lab-check:focus-visible { outline: 3px solid rgba(34, 211, 238, .55); outline-offset: 3px; }
+.lab-progress-summary [hidden] { display: none !important; }
