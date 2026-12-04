@@ -372,7 +372,7 @@ def module_toggle(request, pk):
     sync_course_skills(request.user, course=module.course, demote=True)
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'success': True})
-    next_url = safe_next(request, reverse_lazy('roadmap')).split('#', 1)[0]
+    next_url = str(safe_next(request, reverse_lazy('roadmap'))).split('#', 1)[0]
     return redirect(f'{next_url}#mod-{module.pk}')
 
 
