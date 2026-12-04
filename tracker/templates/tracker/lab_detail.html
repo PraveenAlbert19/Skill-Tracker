@@ -8,8 +8,11 @@
     <div class="tags"><span class="code-chip">{{ lab.code }}</span><span class="chip">{{ lab.tag }}</span><span class="chip">{{ lab.difficulty }}</span><span class="chip mono">{{ lab.minutes }} mins</span>
       <a class="chip" href="{% url 'course_detail' lab.course.slug %}">{{ lab.course.title }}</a></div>
     <h2>{{ lab.title }}</h2>
-    <div class="between"><small>{{ row.done }} of {{ row.total }} steps complete</small>{% if row.status == 'completed' %}<span class="chip ok">Lab completed</span>{% endif %}</div>
-    {% include 'tracker/_bar.html' with value=row.pct %}
+    <div class="between lab-progress-summary">
+      <small data-lab-count>{{ row.done }} of {{ row.total }} steps complete</small>
+      <span class="chip ok" data-lab-status {% if row.status != 'completed' %}hidden{% endif %}>Lab completed</span>
+    </div>
+    <div class="bar" data-lab-progress role="progressbar" aria-label="Practical lab progress" aria-valuenow="{{ row.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ row.pct }}%"></span></div>
   </header>
   <section class="card sec"><h4>1. Problem statement</h4><p>{{ lab.problem|linebreaksbr }}</p></section>
   <div class="grid two">
