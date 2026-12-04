@@ -163,7 +163,6 @@ document.addEventListener('submit', async function (event) {
   } catch (error) {
     if (!postSucceeded) {
       // If the POST itself failed, allow the browser's normal form submission fallback.
-      form.removeEventListener('submit', arguments.callee);
       HTMLFormElement.prototype.submit.call(form);
       return;
     }
