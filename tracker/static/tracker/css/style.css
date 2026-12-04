@@ -282,3 +282,77 @@ a.card,a.card:hover,a.card *{text-decoration:none}
 .steps li.saved { border-color: rgba(47, 211, 138, .65); box-shadow: 0 0 0 2px rgba(47, 211, 138, .08); }
 .steps .lab-check:focus-visible { outline: 3px solid rgba(34, 211, 238, .55); outline-offset: 3px; }
 .lab-progress-summary [hidden] { display: none !important; }
+
+
+/* ===== Compact mobile authentication layout ===== */
+@media (max-width: 600px) {
+  body.auth {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-attachment: scroll;
+  }
+  .auth-art {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 1rem;
+    row-gap: .25rem;
+    padding: 1.1rem 1.15rem .85rem;
+    min-height: 0;
+    flex: 0 0 auto;
+    background: radial-gradient(320px 220px at 100% 0%, rgba(255,138,61,.2), transparent 65%), #070b1a;
+  }
+  .auth-art .auth-logo {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 76px;
+    max-width: 100%;
+    height: auto;
+    animation: none;
+  }
+  .auth-art h2 {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: clamp(1.25rem, 5vw, 1.65rem);
+    line-height: 1.15;
+  }
+  .auth-art .tag {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: .2rem 0 0;
+    font-size: .84rem;
+    line-height: 1.4;
+  }
+  .auth-art .auth-description { display: none; }
+  .auth-art::before, .auth-art::after { display: none; }
+  .auth-form {
+    display: block;
+    flex: 1 0 auto;
+    padding: .65rem 1rem 1.5rem;
+    min-height: 0;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 1.35rem 1.2rem;
+    border-radius: 20px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.28);
+  }
+  .auth-card h1 {
+    margin-bottom: 1.15rem;
+    font-size: clamp(1.35rem, 5.2vw, 1.65rem);
+    line-height: 1.2;
+  }
+  .auth-card label { margin-bottom: .85rem; }
+  .auth-card .btn.block { margin-top: .35rem; }
+  .auth-card .demo-hint { margin-top: .8rem; padding: .65rem .75rem; }
+  .auth-card .muted { margin-bottom: .2rem; }
+}
