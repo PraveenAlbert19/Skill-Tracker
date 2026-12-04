@@ -1,2 +1,6 @@
-Django>=4.2,<6
+Django>=5.2,<6
 reportlab>=4.0
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+whitenoise>=6.8
+gunicorn>=23.0
