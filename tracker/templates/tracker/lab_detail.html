@@ -21,7 +21,7 @@
   </div>
   <section class="card sec"><h4>4. Step-by-step procedure</h4>
     <ol class="steps">{% for s in steps %}<li id="step-{{ s.i }}" class="{% if s.done %}done{% endif %}">
-      <form method="post" action="{% url 'lab_step' lab.code s.i %}">{% csrf_token %}<button class="check" aria-label="{% if s.done %}Mark step not done{% else %}Mark step done{% endif %}">{% if s.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</button></form>
+      <form method="post" class="lab-step-form" action="{% url 'lab_step' lab.code s.i %}">{% csrf_token %}<button type="submit" class="check lab-check" aria-pressed="{{ s.done|yesno:'true,false' }}" aria-label="{% if s.done %}Mark step not done{% else %}Mark step done{% endif %}">{% if s.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</button></form>
       <span>{{ s.text }}</span></li>{% endfor %}</ol>
     <form method="post" action="{% url 'lab_reset' lab.code %}" class="row">{% csrf_token %}<button class="btn sm danger-o">Reset lab progress</button></form>
   </section>
