@@ -399,3 +399,8 @@ a.card,a.card:hover,a.card *{text-decoration:none}
     transition-duration: .01ms !important;
   }
 }
+
+/* Completed practical steps use the same visible check treatment as tasks. */
+.steps li.done .check{background:var(--g-green);border-color:transparent;color:#04281b}
+.content.swap, .content.swap * { animation: none !important; }
+.seen .sidebar nav a, .seen .side-foot, .seen .topbar { animation: none !important; }
