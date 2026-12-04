@@ -22,6 +22,22 @@ def log(user, message):
     Activity.objects.create(user=user, message=message)
 
 
+def sync_course_skills(user, course=None, demote=False):
+    """Synchronize course-linked skill status with actual course completion."""
+    skills = Skill.objects.filter(user=user, course__isnull=False).select_related('course')
+    if course is not None:
+        skills = skills.filter(course=course)
+    for skill in skills:
+        progress_value = skill.course.progress_for(user)
+        if progress_value >= 100 and skill.status != 'completed':
+            skill.status = 'completed'
+            skill.save(update_fields=['status'])
+            log(user, f'Completed skill: {skill.name}')
+        elif demote and progress_value < 100 and skill.status == 'completed':
+            skill.status = 'in_progress'
+            skill.save(update_fields=['status'])
+
+
 def register(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
@@ -38,6 +54,7 @@ def register(request):
 @login_required
 def dashboard(request):
     user, today = request.user, timezone.localdate()
+    sync_course_skills(user)
     skills = list(Skill.objects.filter(user=user).prefetch_related('goals', 'tasks'))
     total = len(skills)
     counts = {key: sum(s.status == key for s in skills) for key, _ in Skill.STATUSES}
@@ -69,6 +86,7 @@ def dashboard(request):
 @login_required
 def progress(request):
     user = request.user
+    sync_course_skills(user)
     skills = list(Skill.objects.filter(user=user).prefetch_related('goals', 'tasks'))
     by_cat = {}
     for s in skills:
@@ -143,6 +161,7 @@ class SkillList(Owned, ListView):
     model, template_name, context_object_name = Skill, 'tracker/skill_list.html', 'skills'
 
     def get_queryset(self):
+        sync_course_skills(self.request.user)
         qs = super().get_queryset().select_related('course').prefetch_related('goals', 'tasks')
         status = self.request.GET.get('status')
         return qs.filter(status=status) if status in dict(Skill.STATUSES) else qs
@@ -350,7 +369,11 @@ def module_toggle(request, pk):
         log(request.user, f'Finished module: {module.title}')
     else:
         obj.delete()
-    return redirect(safe_next(request, reverse_lazy('roadmap')))
+    sync_course_skills(request.user, course=module.course, demote=True)
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True})
+    next_url = safe_next(request, reverse_lazy('roadmap')).split('#', 1)[0]
+    return redirect(f'{next_url}#mod-{module.pk}')
 
 
 @login_required
@@ -395,6 +418,7 @@ def lab_step(request, code, idx):
 
     if lp.is_complete and not was_complete:
         log(request.user, f'Completed lab: {lab.code} {lab.title}')
+    sync_course_skills(request.user, course=lab.course, demote=True)
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         row = lab_row(request.user, lab)
@@ -426,6 +450,7 @@ def lab_notes(request, code):
 def lab_reset(request, code):
     lab = get_object_or_404(Lab, code=code)
     LabProgress.objects.filter(user=request.user, lab=lab).update(done='')
+    sync_course_skills(request.user, course=lab.course, demote=True)
     messages.success(request, 'Lab progress reset.')
     return redirect('lab_detail', code=code)
 
