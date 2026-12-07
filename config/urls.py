@@ -22,3 +22,5 @@ urlpatterns = [
     path('', include('tracker.urls')),
     path('coordinator/', include('tracker.coordinator_urls')),
 ]
+
+handler403 = 'tracker.coordinator_views.permission_denied'
