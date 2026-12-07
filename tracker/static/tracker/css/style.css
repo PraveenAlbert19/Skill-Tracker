@@ -468,3 +468,19 @@ a.card,a.card:hover,a.card *{text-decoration:none}
   .menu-open{overflow:hidden}
   .menu-btn{position:relative;z-index:22;min-width:44px;min-height:44px}
 }
+
+
+/* Clear, high-contrast sidebar account identity. */
+.side-foot{background:linear-gradient(145deg,rgba(26,39,78,.98),rgba(15,23,49,.98));border-color:rgba(116,143,220,.34);box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.who{gap:.8rem;min-width:0;margin-bottom:.7rem;color:var(--text)}
+.who .avatar{width:42px;height:42px;flex:0 0 42px;font-size:1rem;box-shadow:0 4px 14px rgba(255,138,61,.25)}
+.who-details{display:flex;flex-direction:column;min-width:0;gap:.08rem}
+.who-name{display:block;color:#fff;font-size:.96rem;font-weight:800;line-height:1.25;letter-spacing:.005em;overflow-wrap:anywhere;opacity:1}
+.who-label{color:#aebce5;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:1}
+.side-logout-form{margin:0}
+.side-logout{display:flex;align-items:center;justify-content:space-between;width:100%;padding:.55rem .65rem;border:1px solid rgba(143,176,255,.22);border-radius:9px;color:#dce5ff;background:rgba(143,176,255,.07);font-size:.82rem;font-weight:700}
+.side-logout:hover{color:#fff;background:rgba(143,176,255,.15);border-color:rgba(143,176,255,.42)}
+@media(max-width:900px){
+ .side-foot{margin-top:auto;flex-shrink:0;padding:.85rem}
+ .who-name{font-size:1rem}
+}
