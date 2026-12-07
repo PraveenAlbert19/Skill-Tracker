@@ -14,7 +14,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from .forms import GoalForm, RegisterForm, SkillForm, TaskForm
 from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task)
 from .pdf import render_pdf
-from .permissions import coordinator_login_redirect
+from .permissions import coordinator_login_redirect, user_role
 
 
 def log(user, message):
@@ -46,7 +46,7 @@ def login_view(request):
     if request.method == 'POST' and form.is_valid():
         user = form.get_user()
         login(request, user)
-        if user.profile.role == 'coordinator':
+        if user_role(user) == 'coordinator':
             return redirect('/coordinator/')
         next_url = request.POST.get('next') or request.GET.get('next')
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
