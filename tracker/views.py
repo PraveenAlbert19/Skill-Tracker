@@ -1,6 +1,3 @@
-from collections import Counter
-from datetime import timedelta
-
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -60,16 +57,10 @@ def dashboard(request):
     counts = {key: sum(s.status == key for s in skills) for key, _ in Skill.STATUSES}
     overall = round(sum(s.progress for s in skills) / total) if total else 0
 
-    days = [today - timedelta(days=i) for i in range(6, -1, -1)]
-    per_day = Counter(timezone.localtime(a.created_at).date()
-                      for a in Activity.objects.filter(user=user, created_at__date__gte=days[0]))
     top = sorted(skills, key=lambda s: -s.progress)[:8]
     tasks = Task.objects.filter(user=user)
     goals = Goal.objects.filter(user=user)
-    charts = {
-        'skills': {'labels': [s.name for s in top], 'values': [s.progress for s in top]},
-        'activity': {'labels': [d.strftime('%a %d') for d in days], 'values': [per_day.get(d, 0) for d in days]},
-    }
+    charts = {'skills': {'labels': [s.name for s in top], 'values': [s.progress for s in top]}}
     my_courses = [{'course': e.course, 'progress': e.course.progress_for(user)}
                   for e in Enrollment.objects.filter(user=user).select_related('course')[:3]]
     return render(request, 'tracker/dashboard.html', {
