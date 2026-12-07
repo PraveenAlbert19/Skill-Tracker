@@ -25,8 +25,8 @@
       <a href="{{ u_prog }}" class="{% if u_prog in request.path %}on{% endif %}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Progress</a>
     </nav>
     <div class="side-foot">
-      <div class="who"><span class="avatar">{{ request.user.username|slice:":1"|upper }}</span>{{ request.user.username }}</div>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-btn">Log out</button></form>
+      <div class="who"><span class="avatar">{{ request.user.username|slice:":1"|upper }}</span><span class="who-details"><strong class="who-name">{{ request.user.username }}</strong><small class="who-label">Signed in</small></span></div>
+      <form class="side-logout-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-btn side-logout" type="submit">Log out <span aria-hidden="true">↗</span></button></form>
     </div>
   </aside>
   <div class="main">
