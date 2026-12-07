@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Activity, Course, Enrollment, Goal, Lab, Module, Skill, Task
+from .models import Activity, CoordinatorAssignment, Course, Enrollment, Goal, Lab, Module, Profile, Skill, Task
 
 
 class ModuleInline(admin.TabularInline):
@@ -21,3 +21,18 @@ class LabAdmin(admin.ModelAdmin):
 
 for m in (Skill, Goal, Task, Activity, Enrollment):
     admin.site.register(m)
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'role')
+    list_filter = ('role',)
+    search_fields = ('user__username',)
+
+
+@admin.register(CoordinatorAssignment)
+class CoordinatorAssignmentAdmin(admin.ModelAdmin):
+    list_display = ('coordinator', 'learner', 'created_at')
+    list_filter = ('coordinator',)
+    search_fields = ('coordinator__username', 'learner__username')
+    autocomplete_fields = ('coordinator', 'learner')
