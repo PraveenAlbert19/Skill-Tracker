@@ -404,3 +404,52 @@ a.card,a.card:hover,a.card *{text-decoration:none}
 .steps li.done .check{background:var(--g-green);border-color:transparent;color:#04281b}
 .content.swap, .content.swap * { animation: none !important; }
 .seen .sidebar nav a, .seen .side-foot, .seen .topbar { animation: none !important; }
+
+
+/* ===== Mobile usability refinements ===== */
+.mobile-logout{display:none}
+.mobile-logout button{
+  border:1px solid rgba(255,93,115,.35);background:rgba(255,93,115,.10);
+  color:#ffabb6;border-radius:10px;padding:.55rem .75rem;font:600 .82rem var(--font);
+  white-space:nowrap;cursor:pointer
+}
+.mobile-logout button:active{transform:scale(.97)}
+@media(max-width:600px){
+  .topbar{gap:.65rem;padding:.85rem .85rem;min-height:68px}
+  .topbar h1{font-size:1.15rem;line-height:1.15;min-width:0}
+  .mobile-logout{display:block;margin-left:auto}
+  .mobile-logout button{padding:.5rem .62rem;font-size:.78rem}
+  .topbar .actions{display:flex;align-items:center;gap:.4rem}
+  .topbar .actions .btn{padding:.55rem .7rem;font-size:.78rem;white-space:nowrap}
+  .content{padding:1rem .85rem 2rem}
+  .messages{padding:.75rem .85rem 0}
+  .hero{padding:1.2rem;gap:1.1rem;border-radius:20px;align-items:stretch}
+  .hero h2{font-size:1.28rem;line-height:1.3}
+  .hero p{font-size:.9rem;line-height:1.5}
+  .hero .row{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+  .hero .row .btn{padding:.7rem .55rem;font-size:.82rem;text-align:center}
+  .ring{width:112px;height:112px;align-self:center}
+  .ring>div{width:88px;height:88px}
+  .ring strong{font-size:1.55rem}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+  .stat{padding:.8rem;gap:.65rem;min-width:0}
+  .stat .tile{width:42px;height:42px;flex:0 0 42px}
+  .stat strong{font-size:1.45rem}
+  .card{padding:1rem;border-radius:16px}
+  .pills{gap:.5rem;overflow-x:auto;flex-wrap:nowrap;padding-bottom:.35rem;scrollbar-width:none}
+  .pills::-webkit-scrollbar{display:none}
+  .pills a{flex:0 0 auto}
+  .lab-card{padding:1rem}
+  .lab-card .between{align-items:flex-start;gap:.55rem;flex-wrap:wrap}
+  .lab-card .tags{gap:.35rem;flex-wrap:wrap}
+  .lab-card h3{font-size:1.02rem;line-height:1.35}
+  .lab-card p{font-size:.88rem;line-height:1.5}
+  .lab .grid.two{grid-template-columns:1fr}
+  .lab-head h2{font-size:1.35rem;line-height:1.3}
+  .lab .sec{padding:1rem}
+  .steps li{gap:.7rem;align-items:flex-start}
+  .steps li>span{font-size:.92rem;line-height:1.5}
+  .term-line{gap:.4rem;flex-wrap:wrap}
+  .term-line code{overflow-wrap:anywhere;white-space:pre-wrap}
+  .side-foot{margin-bottom:env(safe-area-inset-bottom)}
+}
