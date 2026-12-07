@@ -95,3 +95,7 @@ def learner_detail(request, learner_id):
 @coordinator_required
 def overview(request):
     return redirect('/coordinator/')
+
+
+def permission_denied(request, exception=None):
+    return render(request, 'coordinator/403.html', status=403)
