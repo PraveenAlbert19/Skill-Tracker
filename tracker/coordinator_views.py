@@ -1,10 +1,7 @@
 from collections import Counter
 from datetime import timedelta
 
-from django.contrib import messages
 from django.contrib.auth import authenticate, login
-from django.contrib.auth.forms import AuthenticationForm
-from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
@@ -58,7 +55,7 @@ def learner_detail(request, learner_id):
     course_values = course_progress_for_user(learner, course_ids)
     module_done = set(ModuleProgress.objects.filter(user=learner, module__course_id__in=course_ids).values_list('module_id', flat=True))
     lab_progress = {lp.lab_id: lp for lp in LabProgress.objects.filter(user=learner, lab__course_id__in=course_ids).select_related('lab').only(
-        'id', 'user_id', 'lab_id', 'done', 'updated_at', 'lab__id', 'lab__steps')}
+        'id', 'user_id', 'lab_id', 'done', 'updated_at', 'lab__id', 'lab__steps', 'lab__course_id')}
     course_data = []
     for enrollment in enrollments:
         course = enrollment.course
@@ -74,7 +71,7 @@ def learner_detail(request, learner_id):
     tasks = list(Task.objects.filter(user=learner).select_related('skill'))
     activities = Activity.objects.filter(user=learner).only('id', 'message', 'created_at').order_by('-created_at')[:50]
     completed_tasks = [t for t in tasks if t.completed]
-    on_time_rate = round(100 * sum(bool(t.completed_at and t.completed_at.date() <= t.deadline) for t in completed_tasks) / len(completed_tasks)) if completed_tasks else 0
+    on_time_rate = round(100 * sum(bool(t.completed_at and timezone.localtime(t.completed_at).date() <= t.deadline) for t in completed_tasks) / len(completed_tasks)) if completed_tasks else 0
     activity_rows = list(Activity.objects.filter(user=learner, created_at__gte=timezone.now() - timedelta(days=30)).values_list('created_at__date').order_by('created_at__date'))
     daily = Counter(row[0] for row in activity_rows)
     days = [timezone.localdate() - timedelta(days=i) for i in range(29, -1, -1)]
