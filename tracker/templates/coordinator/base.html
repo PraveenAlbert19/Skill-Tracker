@@ -1,0 +1,22 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Coordinator{% endblock %} | JosTEL Skill Track</title>
+<link rel="icon" type="image/png" href="{% static 'tracker/img/favicon.png' %}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'tracker/css/style.css' %}?v={{ asset_v }}">
+<link rel="stylesheet" href="{% static 'tracker/css/coordinator.css' %}?v={{ asset_v }}">
+</head>
+<body><div class="shell">
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="{% url 'coordinator:overview' %}"><img src="{% static 'tracker/img/logo-mark.png' %}" alt="JosTEL logo"><span class="brand-text">JosTEL<small>Skill Track</small></span></a>
+<div class="coord-badge">COORDINATOR</div>
+<nav><a href="{% url 'coordinator:overview' %}" class="{% if request.resolver_match.url_name == 'overview' %}on{% endif %}"><span class="coord-icon">▦</span>Learners</a></nav>
+<div class="side-foot coord-account"><div class="who"><span class="avatar">{{ request.user.username|slice:":1"|upper }}</span><span class="who-details"><strong class="who-name">{{ request.user.username }}</strong><small class="who-label">Coordinator</small></span></div>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-btn side-logout" type="submit">Log out ↗</button></form></div>
+</aside>
+<div class="main"><header class="topbar"><button class="menu-btn" id="menu-btn" aria-label="Open navigation">&#9776;</button><h1>{% block heading %}Coordinator{% endblock %}</h1></header>
+<main class="content">{% block content %}{% endblock %}</main></div></div>
+<script src="{% static 'tracker/js/app.js' %}?v={{ asset_v }}"></script>{% block scripts %}{% endblock %}
+</body></html>
