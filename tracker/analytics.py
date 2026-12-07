@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db.models import Count, Max
 from django.utils import timezone
 
@@ -87,7 +88,7 @@ def learner_risk(last_active, overdue_count, now=None):
 
 def learner_rows(coordinator):
     """Build assigned learner rows with bulk activity, task and skill metrics."""
-    users = list(__import__('django.contrib.auth').contrib.auth.get_user_model().objects.filter(
+    users = list(get_user_model().objects.filter(
         coordinator_assignments__coordinator=coordinator).only('id', 'username').distinct().order_by('username'))
     ids = [u.pk for u in users]
     progress = overall_progress_map(users)
