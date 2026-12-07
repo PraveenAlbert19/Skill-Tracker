@@ -38,6 +38,30 @@ def course_progress_map(user_ids, course_ids):
             for key, value in result.items()}
 
 
+def skill_progress_values(skills):
+    """Return progress for prefetched skills without issuing per-skill queries."""
+    skills = list(skills)
+    user_ids = {skill.user_id for skill in skills}
+    course_ids = {skill.course_id for skill in skills if skill.course_id}
+    course_values = course_progress_map(user_ids, course_ids)
+    values = {}
+    for skill in skills:
+        if skill.status == 'completed':
+            value = 100
+        else:
+            goals, tasks = list(skill.goals.all()), list(skill.tasks.all())
+            if goals:
+                value = round(sum(goal.progress for goal in goals) / len(goals))
+            elif skill.course_id:
+                value = course_values.get((skill.user_id, skill.course_id), 0)
+            elif tasks:
+                value = round(100 * sum(task.completed for task in tasks) / len(tasks))
+            else:
+                value = 0
+        values[skill.pk] = value
+    return values
+
+
 def overall_progress_map(users):
     """Calculate overall progress as the average of each learner's Skill.progress."""
     users = list(users)
