@@ -52,7 +52,7 @@ def learner_list(request):
 def learner_detail(request, learner_id):
     learner = _assigned_learner(request.user, learner_id)
     skills = list(Skill.objects.filter(user=learner).select_related('course').prefetch_related('goals', 'tasks'))
-    overall = overall_progress_map([learner]).get(learner.pk, 0)
+    skill_values = skill_progress_values(skills)\n    for skill in skills:\n        skill.display_progress = skill_values.get(skill.pk, 0)\n    overall = round(sum(skill_values.values()) / len(skill_values)) if skill_values else 0
     enrollments = list(Enrollment.objects.filter(user=learner).select_related('course').prefetch_related('course__modules', 'course__labs'))
     course_ids = [e.course_id for e in enrollments]
     course_values = course_progress_for_user(learner, course_ids)
