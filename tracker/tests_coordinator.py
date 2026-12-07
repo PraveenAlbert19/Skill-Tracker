@@ -1,0 +1,112 @@
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .analytics import learner_risk, overall_progress_map
+from .models import (
+    Activity, CoordinatorAssignment, Course, Enrollment, Goal, Lab, LabProgress,
+    Module, ModuleProgress, Profile, Skill, Task,
+)
+
+
+User = get_user_model()
+
+
+class CoordinatorAccessTests(TestCase):
+    def setUp(self):
+        self.learner = User.objects.create_user('learner_a', email='private-learner@example.test', password='LearnerPass123!')
+        self.coordinator = User.objects.create_user('coord_a', email='private-coord@example.test', password='CoordPass123!')
+        self.other_coordinator = User.objects.create_user('coord_b', email='other-coord@example.test', password='CoordPass123!')
+        Profile.objects.filter(user=self.coordinator).update(role=Profile.ROLE_COORDINATOR)
+        Profile.objects.filter(user=self.other_coordinator).update(role=Profile.ROLE_COORDINATOR)
+
+    def test_access_matrix(self):
+        url = reverse('coordinator:overview')
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.login(username='learner_a', password='LearnerPass123!')
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.logout()
+        self.client.login(username='coord_a', password='CoordPass123!')
+        self.assertEqual(self.client.get(url).status_code, 200)
+        CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
+        self.assertContains(self.client.get(url), 'learner_a')
+
+    def test_detail_is_assignment_scoped(self):
+        self.client.login(username='coord_a', password='CoordPass123!')
+        url = reverse('coordinator:learner_detail', args=[self.learner.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        CoordinatorAssignment.objects.create(coordinator=self.other_coordinator, learner=self.learner)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_coordinator_write_requests_are_rejected(self):
+        CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
+        self.client.login(username='coord_a', password='CoordPass123!')
+        before = Skill.objects.filter(user=self.learner).count()
+        response = self.client.post(reverse('coordinator:overview'), {'name': 'Injected'})
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(Skill.objects.filter(user=self.learner).count(), before)
+
+    def test_coordinator_login_rejects_learner_credentials(self):
+        response = self.client.post(reverse('coordinator:login'), {
+            'username': 'learner_a', 'password': 'LearnerPass123!',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Username or password is incorrect.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_normal_login_redirects_coordinator(self):
+        response = self.client.post(reverse('login'), {
+            'username': 'coord_a', 'password': 'CoordPass123!',
+        })
+        self.assertRedirects(response, '/coordinator/', fetch_redirect_response=False)
+
+    def test_private_email_and_lab_notes_are_not_rendered(self):
+        course = Course.objects.create(
+            slug='privacy-course', title='Privacy Course', category='Testing',
+            summary='A course for privacy testing',
+        )
+        lab = Lab.objects.create(
+            course=course, code='PRIV-L01', title='Private lab', tag='Testing',
+            problem='Problem', environment='Environment', prerequisites='None',
+            steps='First step\nSecond step', commands='echo test', expected='Done',
+            validation='Check output', errors='None', troubleshooting='None',
+        )
+        Enrollment.objects.create(user=self.learner, course=course)
+        LabProgress.objects.create(user=self.learner, lab=lab, done='0', notes='SECRET_PRIVATE_LAB_NOTE')
+        CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
+        self.client.login(username='coord_a', password='CoordPass123!')
+        response = self.client.get(reverse('coordinator:learner_detail', args=[self.learner.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'SECRET_PRIVATE_LAB_NOTE')
+        self.assertNotContains(response, 'private-learner@example.test')
+
+
+class CoordinatorMetricTests(TestCase):
+    def test_risk_rules(self):
+        now = timezone.now()
+        self.assertTrue(learner_risk(None, 0, now))
+        self.assertTrue(learner_risk(now - timedelta(days=8), 0, now))
+        self.assertTrue(learner_risk(now, 3, now))
+        self.assertFalse(learner_risk(now, 2, now))
+
+    def test_overall_progress_is_average_of_skill_progress(self):
+        user = User.objects.create_user('metric_learner', password='MetricPass123!')
+        Skill.objects.create(user=user, name='Completed skill', status='completed')
+        Skill.objects.create(user=user, name='Empty skill', status='not_started')
+        self.assertEqual(overall_progress_map([user])[user.pk], 50)
+
+    def test_course_progress_uses_module_and_lab_completions(self):
+        user = User.objects.create_user('course_learner', password='CoursePass123!')
+        course = Course.objects.create(slug='metric-course', title='Metric Course', category='Testing', summary='Summary')
+        module = Module.objects.create(course=course, order=1, title='Module one')
+        ModuleProgress.objects.create(user=user, module=module)
+        Enrollment.objects.create(user=user, course=course)
+        skill = Skill.objects.create(user=user, name='Metric Course', course=course)
+        self.assertEqual(skill.progress, 100)
+
+    def test_new_users_receive_learner_profile(self):
+        user = User.objects.create_user('new_learner', password='NewPass123!')
+        self.assertEqual(user.profile.role, Profile.ROLE_LEARNER)
