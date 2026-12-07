@@ -24,3 +24,8 @@ def coordinator_required(view_func):
             raise PermissionDenied
         return view_func(request, *args, **kwargs)
     return wrapped
+
+
+def coordinator_login_redirect(request):
+    """Send authenticated users to the landing page for their role."""
+    return redirect('/coordinator/') if user_role(request.user) == 'coordinator' else redirect('dashboard')
