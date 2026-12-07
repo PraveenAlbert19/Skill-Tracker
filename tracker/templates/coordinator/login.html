@@ -1,0 +1,11 @@
+{% extends 'tracker/auth_base.html' %}{% block title %}Coordinator login{% endblock %}
+{% block form %}
+<form method="post" class="card auth-card coord-login">{% csrf_token %}
+<h1>JosTEL Coordinator</h1><p class="muted">Sign in to view your assigned learners' progress.</p>
+{% if error %}<div class="msg error">Username or password is incorrect.</div>{% endif %}
+<label>Username<input class="input" type="text" name="username" autocomplete="username" required></label>
+<label>Password<input class="input" type="password" name="password" autocomplete="current-password" required></label>
+<button class="btn primary block" type="submit">Coordinator log in</button>
+<p class="muted"><a href="{% url 'login' %}">Learner login</a></p>
+</form>
+{% endblock %}
