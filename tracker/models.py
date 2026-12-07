@@ -248,3 +248,51 @@ class LabProgress(models.Model):
     def is_complete(self):
         n = self.lab.step_count
         return n > 0 and len(self.done_set & set(range(n))) >= n
+
+
+class Profile(models.Model):
+    ROLE_LEARNER = 'learner'
+    ROLE_COORDINATOR = 'coordinator'
+    ROLE_CHOICES = [
+        (ROLE_LEARNER, 'Learner'),
+        (ROLE_COORDINATOR, 'Coordinator'),
+    ]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_LEARNER)
+
+    def __str__(self):
+        return f'{self.user.username} ({self.get_role_display()})'
+
+
+class CoordinatorAssignment(models.Model):
+    coordinator = models.ForeignKey(User, on_delete=models.CASCADE, related_name='learner_assignments')
+    learner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='coordinator_assignments')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['learner__username']
+        constraints = [
+            models.UniqueConstraint(fields=['coordinator', 'learner'], name='unique_coordinator_learner'),
+            models.CheckConstraint(condition=~models.Q(coordinator=models.F('learner')), name='no_self_coordinator_assignment'),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        super().clean()
+        if self.coordinator_id and self.learner_id:
+            coordinator_role = Profile.objects.filter(user_id=self.coordinator_id, role=Profile.ROLE_COORDINATOR).exists()
+            learner_role = Profile.objects.filter(user_id=self.learner_id, role=Profile.ROLE_LEARNER).exists()
+            if not coordinator_role:
+                raise ValidationError({'coordinator': 'The selected user must have the coordinator role.'})
+            if not learner_role:
+                raise ValidationError({'learner': 'The selected user must have the learner role.'})
+        if self.coordinator_id and self.coordinator_id == self.learner_id:
+            raise ValidationError('A coordinator cannot be assigned to themselves.')
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.coordinator} → {self.learner}'
