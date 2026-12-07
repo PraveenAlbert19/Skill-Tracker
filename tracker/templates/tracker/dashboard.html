@@ -6,6 +6,7 @@
 <div class="card empty"><h2>Add your first skill</h2><p>Your dashboard fills in as you add skills, goals and tasks.</p>
 <a class="btn primary" href="{% url 'skill_add' %}">+ Add skill</a></div>
 {% else %}
+{% if coordinator_names %}<div class="msg">Your progress is visible to your coordinator{% if coordinator_names|length == 1 %}: {{ coordinator_names.0 }}{% else %}: {{ coordinator_names|join:", " }}{% endif %}.</div>{% endif %}
 <section class="hero">
   <div class="hero-text">
     <h2>Welcome back, {{ request.user.username }}.<br>You are {{ overall }}% of the way there.</h2>
