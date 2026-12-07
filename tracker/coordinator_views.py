@@ -9,10 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from .analytics import (
-    course_progress_for_user, learner_activity_map, learner_rows, learner_risk,
-    overall_progress_map, overdue_task_map,
-)
+from .analytics import course_progress_for_user, learner_rows, skill_progress_values
 from .models import Activity, CoordinatorAssignment, Enrollment, Goal, LabProgress, ModuleProgress, Skill, Task
 from .permissions import coordinator_required, user_role
 
@@ -52,7 +49,10 @@ def learner_list(request):
 def learner_detail(request, learner_id):
     learner = _assigned_learner(request.user, learner_id)
     skills = list(Skill.objects.filter(user=learner).select_related('course').prefetch_related('goals', 'tasks'))
-    skill_values = skill_progress_values(skills)\n    for skill in skills:\n        skill.display_progress = skill_values.get(skill.pk, 0)\n    overall = round(sum(skill_values.values()) / len(skill_values)) if skill_values else 0
+    skill_values = skill_progress_values(skills)
+    for skill in skills:
+        skill.display_progress = skill_values.get(skill.pk, 0)
+    overall = round(sum(skill_values.values()) / len(skill_values)) if skill_values else 0
     enrollments = list(Enrollment.objects.filter(user=learner).select_related('course').prefetch_related('course__modules', 'course__labs'))
     course_ids = [e.course_id for e in enrollments]
     course_values = course_progress_for_user(learner, course_ids)
