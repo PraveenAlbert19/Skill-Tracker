@@ -16,5 +16,6 @@ class TrackerConfig(AppConfig):
     name = 'tracker'
 
     def ready(self):
+        from . import signals  # noqa: F401
         from django.db.models.signals import post_migrate
         post_migrate.connect(_seed_content, sender=self)
