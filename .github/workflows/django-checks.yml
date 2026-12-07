@@ -9,9 +9,28 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: skilltrack_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d skilltrack_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       SECRET_KEY: ci-only-not-a-production-secret
       DEBUG: "True"
+      DB_HOST: 127.0.0.1
+      DB_NAME: skilltrack_test
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_PORT: "5432"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,5 +43,5 @@ jobs:
         run: python manage.py check
       - name: Check migration state
         run: python manage.py makemigrations --check --dry-run
-      - name: Run test suite
+      - name: Run test suite on PostgreSQL
         run: python manage.py test
