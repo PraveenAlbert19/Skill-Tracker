@@ -49,6 +49,18 @@ class CoordinatorAccessTests(TestCase):
         self.assertEqual(response.status_code, 405)
         self.assertEqual(Skill.objects.filter(user=self.learner).count(), before)
 
+    def test_assignment_rejects_wrong_roles_and_self_assignment(self):
+        with self.assertRaises(Exception):
+            CoordinatorAssignment.objects.create(coordinator=self.learner, learner=self.coordinator)
+        with self.assertRaises(Exception):
+            CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.coordinator)
+
+    def test_detail_rejects_write_methods(self):
+        CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
+        self.client.login(username='coord_a', password='CoordPass123!')
+        url = reverse('coordinator:learner_detail', args=[self.learner.pk])
+        self.assertEqual(self.client.post(url, {'role': 'coordinator'}).status_code, 405)
+
     def test_coordinator_login_rejects_learner_credentials(self):
         response = self.client.post(reverse('coordinator:login'), {
             'username': 'learner_a', 'password': 'LearnerPass123!',
