@@ -453,3 +453,18 @@ a.card,a.card:hover,a.card *{text-decoration:none}
   .term-line code{overflow-wrap:anywhere;white-space:pre-wrap}
   .side-foot{margin-bottom:env(safe-area-inset-bottom)}
 }
+
+
+/* Mobile navigation: explicit backdrop and reliable dismiss controls. */
+.sidebar-backdrop[hidden]{display:none!important}
+.sidebar-backdrop{
+  display:block;position:fixed;inset:0;z-index:19;width:100%;height:100%;
+  border:0;padding:0;margin:0;background:rgba(0,0,0,.58);
+  -webkit-tap-highlight-color:transparent;cursor:pointer;
+}
+@media(max-width:900px){
+  .sidebar{z-index:21;overflow-y:auto;overscroll-behavior:contain}
+  .sidebar-backdrop{z-index:20}
+  .menu-open{overflow:hidden}
+  .menu-btn{position:relative;z-index:22;min-width:44px;min-height:44px}
+}
