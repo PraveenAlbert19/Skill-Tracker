@@ -29,13 +29,6 @@
     datasets: [{ data: d.skills.values, backgroundColor: grad(true, c('--cyan'), c('--violet')), borderRadius: 99, borderSkipped: false, barThickness: 14 }] },
     options: Object.assign({}, base, { indexAxis: 'y', scales: { x: pct, y: { grid: { display: false }, border: { display: false } } } }) });
 
-  if (d.activity) make('chart-activity', { type: 'line', data: { labels: d.activity.labels,
-    datasets: [{ data: d.activity.values, borderColor: c('--orange'), borderWidth: 3, tension: .4, fill: true, pointRadius: 4,
-      pointBackgroundColor: c('--yellow'), pointBorderWidth: 0,
-      backgroundColor: function (ctx) { var a = ctx.chart.chartArea; if (!a) return 'transparent';
-        var g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, 'rgba(255,138,61,.35)'); g.addColorStop(1, 'rgba(255,138,61,0)'); return g; } }] },
-    options: Object.assign({}, base, { scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: grid, border: { display: false } }, x: { grid: { display: false }, border: { display: false } } } }) });
-
   if (d.category) make('chart-category', { type: 'bar', data: { labels: d.category.labels,
     datasets: [{ data: d.category.values, backgroundColor: grad(false, c('--violet'), c('--blue')), borderRadius: 8, borderSkipped: false, maxBarThickness: 46 }] },
     options: Object.assign({}, base, { scales: { y: pct, x: { grid: { display: false }, border: { display: false } } } }) });
