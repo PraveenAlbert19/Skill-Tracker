@@ -3,7 +3,7 @@ from django.shortcuts import redirect
 
 class CoordinatorLearnerPageGuard:
     """Keep coordinator accounts inside their read-only coordinator area."""
-    EXEMPT_PREFIXES = ('/coordinator/', '/admin/', '/logout/')
+    EXEMPT_PREFIXES = ('/coordinator/', '/logout/')
 
     def __init__(self, get_response):
         self.get_response = get_response
