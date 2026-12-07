@@ -30,7 +30,7 @@ def course_progress_map(user_ids, course_ids):
     for row in module_counts:
         result[(row['user_id'], row['module__course_id'])] += row['n']
     lab_rows = LabProgress.objects.filter(user_id__in=user_ids, lab__course_id__in=course_ids).select_related('lab').only(
-        'id', 'user_id', 'lab_id', 'done', 'lab__id', 'lab__steps')
+        'id', 'user_id', 'lab_id', 'done', 'lab__id', 'lab__steps', 'lab__course_id')
     for progress in lab_rows:
         if progress.is_complete:
             result[(progress.user_id, progress.lab.course_id)] += 1
