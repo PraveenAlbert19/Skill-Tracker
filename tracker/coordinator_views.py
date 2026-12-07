@@ -34,7 +34,7 @@ def coordinator_login(request):
 
 def _assigned_learner(coordinator, learner_id):
     assignment = get_object_or_404(
-        CoordinatorAssignment.objects.select_related('learner'),
+        CoordinatorAssignment.objects.select_related('learner').only('id', 'learner__id', 'learner__username'),
         coordinator=coordinator, learner_id=learner_id,
     )
     return assignment.learner
