@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponse, JsonResponse
@@ -13,6 +14,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from .forms import GoalForm, RegisterForm, SkillForm, TaskForm
 from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task)
 from .pdf import render_pdf
+from .permissions import coordinator_login_redirect
 
 
 def log(user, message):
@@ -33,6 +35,24 @@ def sync_course_skills(user, course=None, demote=False):
         elif demote and progress_value < 100 and skill.status == 'completed':
             skill.status = 'in_progress'
             skill.save(update_fields=['status'])
+
+
+
+def login_view(request):
+    """Authenticate learners and coordinators through the same safe entry point."""
+    if request.user.is_authenticated:
+        return coordinator_login_redirect(request)
+    form = AuthenticationForm(request, data=request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.get_user()
+        login(request, user)
+        if user.profile.role == 'coordinator':
+            return redirect('/coordinator/')
+        next_url = request.POST.get('next') or request.GET.get('next')
+        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            return redirect(next_url)
+        return redirect('dashboard')
+    return render(request, 'registration/login.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
 def register(request):
@@ -63,7 +83,9 @@ def dashboard(request):
     charts = {'skills': {'labels': [s.name for s in top], 'values': [s.progress for s in top]}}
     my_courses = [{'course': e.course, 'progress': e.course.progress_for(user)}
                   for e in Enrollment.objects.filter(user=user).select_related('course')[:3]]
+    coordinator_names = list(request.user.coordinator_assignments.select_related('coordinator').values_list('coordinator__username', flat=True))
     return render(request, 'tracker/dashboard.html', {
+        'coordinator_names': coordinator_names,
         'my_courses': my_courses,
         'total': total, 'counts': counts, 'overall': overall, 'charts': charts,
         'recent': Activity.objects.filter(user=user)[:8],
