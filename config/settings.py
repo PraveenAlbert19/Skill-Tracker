@@ -90,6 +90,7 @@ STORAGES = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
+INACTIVE_DAYS = 7
 LOGOUT_REDIRECT_URL = "login"
 
 if not DEBUG:
