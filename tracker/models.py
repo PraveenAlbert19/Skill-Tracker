@@ -296,3 +296,35 @@ class CoordinatorAssignment(models.Model):
 
     def __str__(self):
         return f'{self.coordinator} → {self.learner}'
+
+class LearningSession(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='learning_sessions')
+    topic = models.CharField(max_length=180)
+    started_at = models.DateTimeField(default=timezone.now)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    duration_seconds = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-started_at']
+
+    @property
+    def is_active(self):
+        return self.ended_at is None
+
+
+class CoordinatorQuestion(models.Model):
+    STATUS_PENDING = 'pending'
+    STATUS_ANSWERED = 'answered'
+    STATUS_CHOICES = [(STATUS_PENDING, 'Pending'), (STATUS_ANSWERED, 'Answered')]
+
+    coordinator = models.ForeignKey(User, on_delete=models.CASCADE, related_name='questions_asked')
+    learner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='coordinator_questions')
+    question = models.TextField()
+    answer = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
