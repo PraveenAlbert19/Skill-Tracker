@@ -39,20 +39,34 @@ def sync_course_skills(user, course=None, demote=False):
 
 
 def login_view(request):
-    """Authenticate learners and coordinators through the same safe entry point."""
+    """Authenticate the selected account type through the shared login page."""
     if request.user.is_authenticated:
         return coordinator_login_redirect(request)
+
+    account_type = request.POST.get('account_type', request.GET.get('role', 'learner'))
+    if account_type not in ('learner', 'coordinator'):
+        account_type = 'learner'
+
     form = AuthenticationForm(request, data=request.POST or None)
     if request.method == 'POST' and form.is_valid():
         user = form.get_user()
-        login(request, user)
-        if user_role(user) == 'coordinator':
-            return redirect('/coordinator/')
-        next_url = request.POST.get('next') or request.GET.get('next')
-        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-            return redirect(next_url)
-        return redirect('dashboard')
-    return render(request, 'registration/login.html', {'form': form, 'next': request.GET.get('next', '')})
+        if user_role(user) != account_type:
+            # Keep the message generic so the page does not disclose account roles.
+            form.add_error(None, 'Username or password is incorrect. Try again.')
+        else:
+            login(request, user)
+            if account_type == 'coordinator':
+                return redirect('/coordinator/')
+            next_url = request.POST.get('next') or request.GET.get('next')
+            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                return redirect(next_url)
+            return redirect('dashboard')
+
+    return render(request, 'registration/login.html', {
+        'form': form,
+        'next': request.POST.get('next') or request.GET.get('next', ''),
+        'account_type': account_type,
+    })
 
 
 def register(request):
