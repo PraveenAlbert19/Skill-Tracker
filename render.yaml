@@ -6,6 +6,7 @@ services:
     region: singapore
     branch: main
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
+    releaseCommand: python manage.py migrate --noinput
     startCommand: gunicorn config.wsgi:application
     healthCheckPath: /login/
     envVars:
