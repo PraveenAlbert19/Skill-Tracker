@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from .analytics import course_progress_for_user, learner_rows, skill_progress_values
-from .models import Activity, CoordinatorAssignment, Enrollment, Goal, LabProgress, ModuleProgress, Skill, Task
+from .models import Activity, CoordinatorAssignment, Enrollment, Goal, LabProgress, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion
 from .permissions import coordinator_required, user_role
 
 
@@ -75,7 +75,7 @@ def learner_detail(request, learner_id):
         'goals': goals, 'tasks': tasks, 'activities': activities,
         'overdue_count': sum(t.is_overdue for t in tasks), 'completed_count': len(completed_tasks),
         'pending_count': sum(not t.completed for t in tasks), 'on_time_rate': on_time_rate,
-        'charts': charts,
+        'charts': charts,\n        'learning_sessions': LearningSession.objects.filter(user=learner)[:40],\n        'questions': CoordinatorQuestion.objects.filter(learner=learner).select_related('coordinator')[:40],
     })
 
 
@@ -87,3 +87,22 @@ def overview(request):
 
 def permission_denied(request, exception=None):
     return render(request, 'coordinator/403.html', status=403)
+
+
+from django.contrib import messages
+from django.views.decorators.http import require_POST
+
+
+@require_POST
+@coordinator_required
+def ask_learner_question(request, learner_id):
+    learner = _assigned_learner(request.user, learner_id)
+    question_text = request.POST.get('question', '').strip()
+    if not question_text:
+        messages.error(request, 'Write a question before sending.')
+    else:
+        CoordinatorQuestion.objects.create(
+            coordinator=request.user, learner=learner, question=question_text,
+        )
+        messages.success(request, f'Question sent to {learner.username}.')
+    return redirect('coordinator:learner_detail', learner_id=learner.pk)
