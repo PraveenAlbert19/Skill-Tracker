@@ -3,11 +3,19 @@
 <form method="post" class="card auth-card">{% csrf_token %}
   <h1>Log in to JosTEL Skill Track</h1>
   {% if form.non_field_errors %}<div class="msg error">Username or password is incorrect. Try again.</div>{% endif %}
+  <label>Login as
+    <select class="input" name="account_type" required>
+      <option value="learner" {% if account_type == 'learner' %}selected{% endif %}>Learner</option>
+      <option value="coordinator" {% if account_type == 'coordinator' %}selected{% endif %}>Coordinator</option>
+    </select>
+  </label>
   <label>Username{{ form.username }}</label>
   <label>Password{{ form.password }}</label>
   <input type="hidden" name="next" value="{{ next }}">
   <button class="btn primary block">Log in</button>
+  {% if account_type == 'learner' %}
   <p class="demo-hint">Demo login: <strong>demo</strong> / <strong>demo12345</strong><small>Available after running <code>python manage.py seed_demo</code></small></p>
   <p class="muted">New here? <a href="{% url 'register' %}">Create an account</a></p>
+  {% endif %}
 </form>
 {% endblock %}
