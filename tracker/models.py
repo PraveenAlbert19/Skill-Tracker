@@ -311,6 +311,15 @@ class LearningSession(models.Model):
     def is_active(self):
         return self.ended_at is None
 
+    @property
+    def duration_label(self):
+        seconds = self.duration_seconds
+        hours, remainder = divmod(seconds, 3600)
+        minutes = remainder // 60
+        if hours:
+            return f'{hours}h {minutes}m'
+        return f'{minutes}m'
+
 
 class CoordinatorQuestion(models.Model):
     STATUS_PENDING = 'pending'
