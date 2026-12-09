@@ -16,6 +16,6 @@
 </div><span class="chip">{{ q.get_status_display }}</span></div>{% empty %}<p class="muted">No questions from your coordinator yet.</p>{% endfor %}
 </section>
 <section class="card"><h3>Recent learning sessions</h3>
-{% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong><small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_seconds|divisibleby:60 }}{% else %} · In progress{% endif %}</small></div>{% if s.ended_at %}<span class="chip">{{ s.duration_seconds|floatformat:0 }} sec</span>{% endif %}</div>{% empty %}<p class="muted">Your completed sessions will appear here.</p>{% endfor %}
+{% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong><small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_label }}{% else %} · In progress{% endif %}</small></div>{% if s.ended_at %}<span class="chip">{{ s.duration_label }}</span>{% endif %}</div>{% empty %}<p class="muted">Your completed sessions will appear here.</p>{% endfor %}
 </section>
 {% endblock %}
