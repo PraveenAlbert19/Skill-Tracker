@@ -61,16 +61,18 @@ class CoordinatorAccessTests(TestCase):
         url = reverse('coordinator:learner_detail', args=[self.learner.pk])
         self.assertEqual(self.client.post(url, {'role': 'coordinator'}).status_code, 405)
 
-    def test_coordinator_login_rejects_learner_credentials(self):
-        response = self.client.post(reverse('coordinator:login'), {
+    def test_shared_login_rejects_learner_when_coordinator_selected(self):
+        response = self.client.post(reverse('login'), {
+            'account_type': 'coordinator',
             'username': 'learner_a', 'password': 'LearnerPass123!',
         })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Username or password is incorrect.')
         self.assertNotIn('_auth_user_id', self.client.session)
 
-    def test_normal_login_redirects_coordinator(self):
+    def test_shared_login_redirects_selected_coordinator(self):
         response = self.client.post(reverse('login'), {
+            'account_type': 'coordinator',
             'username': 'coord_a', 'password': 'CoordPass123!',
         })
         self.assertRedirects(response, '/coordinator/', fetch_redirect_response=False)
