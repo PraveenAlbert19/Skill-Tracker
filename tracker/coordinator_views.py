@@ -1,7 +1,6 @@
 from collections import Counter
 from datetime import timedelta
 
-from django.contrib.auth import authenticate, login
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
@@ -12,18 +11,10 @@ from .permissions import coordinator_required, user_role
 
 
 def coordinator_login(request):
+    """Keep the legacy coordinator URL, but use the shared role-select login page."""
     if request.user.is_authenticated and user_role(request.user) == 'coordinator':
         return redirect('/coordinator/')
-    error = False
-    if request.method == 'POST':
-        username = request.POST.get('username', '')
-        password = request.POST.get('password', '')
-        user = authenticate(request, username=username, password=password)
-        if user is not None and user_role(user) == 'coordinator':
-            login(request, user)
-            return redirect('/coordinator/')
-        error = True
-    return render(request, 'coordinator/login.html', {'error': error})
+    return redirect('/login/?role=coordinator')
 
 
 def _assigned_learner(coordinator, learner_id):
