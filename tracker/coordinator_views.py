@@ -75,7 +75,9 @@ def learner_detail(request, learner_id):
         'goals': goals, 'tasks': tasks, 'activities': activities,
         'overdue_count': sum(t.is_overdue for t in tasks), 'completed_count': len(completed_tasks),
         'pending_count': sum(not t.completed for t in tasks), 'on_time_rate': on_time_rate,
-        'charts': charts,\n        'learning_sessions': LearningSession.objects.filter(user=learner)[:40],\n        'questions': CoordinatorQuestion.objects.filter(learner=learner).select_related('coordinator')[:40],
+        'charts': charts,
+        'learning_sessions': LearningSession.objects.filter(user=learner)[:40],
+        'questions': CoordinatorQuestion.objects.filter(learner=learner).select_related('coordinator')[:40],
     })
 
 
