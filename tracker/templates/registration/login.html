@@ -13,9 +13,7 @@
   <label>Password{{ form.password }}</label>
   <input type="hidden" name="next" value="{{ next }}">
   <button class="btn primary block">Log in</button>
-  {% if account_type == 'learner' %}
   <p class="demo-hint">Demo login: <strong>demo</strong> / <strong>demo12345</strong><small>Available after running <code>python manage.py seed_demo</code></small></p>
   <p class="muted">New here? <a href="{% url 'register' %}">Create an account</a></p>
-  {% endif %}
 </form>
 {% endblock %}
