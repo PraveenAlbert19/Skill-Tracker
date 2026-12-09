@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Activity, CoordinatorAssignment, Course, Enrollment, Goal, Lab, Module, Profile, Skill, Task
+from .models import Activity, CoordinatorAssignment, Course, Enrollment, Goal, Lab, Module, Profile, Skill, Task, LearningSession, CoordinatorQuestion
 
 
 class ModuleInline(admin.TabularInline):
@@ -36,3 +36,18 @@ class CoordinatorAssignmentAdmin(admin.ModelAdmin):
     list_filter = ('coordinator',)
     search_fields = ('coordinator__username', 'learner__username')
     autocomplete_fields = ('coordinator', 'learner')
+
+
+@admin.register(LearningSession)
+class LearningSessionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'topic', 'started_at', 'ended_at', 'duration_seconds')
+    list_filter = ('started_at',)
+    search_fields = ('user__username', 'topic')
+
+
+@admin.register(CoordinatorQuestion)
+class CoordinatorQuestionAdmin(admin.ModelAdmin):
+    list_display = ('learner', 'coordinator', 'status', 'created_at', 'answered_at')
+    list_filter = ('status', 'created_at')
+    search_fields = ('learner__username', 'coordinator__username', 'question', 'answer')
+    readonly_fields = ('created_at', 'answered_at')
