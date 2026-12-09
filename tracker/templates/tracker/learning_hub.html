@@ -1,0 +1,21 @@
+{% extends 'tracker/base.html' %}{% block title %}Learning journal{% endblock %}{% block heading %}Learning journal{% endblock %}
+{% block content %}
+<section class="hero"><div class="hero-text"><h2>Make every learning session count.</h2><p>Record the topic you are studying. Your assigned coordinator can see your learning time and progress.</p></div></section>
+<section class="card">
+<h3>{% if active_session %}Learning session in progress{% else %}Start a learning session{% endif %}</h3>
+{% if active_session %}
+<p><strong>{{ active_session.topic }}</strong></p><p class="muted">Started {{ active_session.started_at|date:"d M Y, H:i" }}. Keep this page open while you study, then stop the session when you finish.</p>
+<form method="post" action="{% url 'learning_session_stop' %}">{% csrf_token %}<button class="btn primary" type="submit">Stop learning session</button></form>
+{% else %}
+<form method="post" action="{% url 'learning_session_start' %}">{% csrf_token %}<label for="topic">What topic are you studying?</label><input class="input" id="topic" name="topic" maxlength="180" required placeholder="e.g. Python functions, SQL joins, OS process scheduling"><button class="btn primary" type="submit">Start learning session</button></form>
+{% endif %}
+</section>
+<section class="card"><h3>Questions from your coordinator</h3>
+{% for q in questions %}<div class="item"><div><strong>{{ q.coordinator.username }} asked:</strong><p>{{ q.question|linebreaksbr }}</p><small class="muted">{{ q.created_at|date:"d M Y, H:i" }}</small>
+{% if q.status == 'answered' %}<div class="msg">Your answer: {{ q.answer|linebreaksbr }}</div>{% else %}<form method="post" action="{% url 'coordinator_question_answer' q.pk %}">{% csrf_token %}<textarea class="input" name="answer" rows="3" required placeholder="Write your answer..."></textarea><button class="btn primary" type="submit">Submit answer</button></form>{% endif %}
+</div><span class="chip">{{ q.get_status_display }}</span></div>{% empty %}<p class="muted">No questions from your coordinator yet.</p>{% endfor %}
+</section>
+<section class="card"><h3>Recent learning sessions</h3>
+{% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong><small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_seconds|divisibleby:60 }}{% else %} · In progress{% endif %}</small></div>{% if s.ended_at %}<span class="chip">{{ s.duration_seconds|floatformat:0 }} sec</span>{% endif %}</div>{% empty %}<p class="muted">Your completed sessions will appear here.</p>{% endfor %}
+</section>
+{% endblock %}
