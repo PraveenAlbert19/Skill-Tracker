@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .forms import GoalForm, RegisterForm, SkillForm, TaskForm
-from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task)
+from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion, CoordinatorAssignment)
 from .pdf import render_pdf
 from .permissions import coordinator_login_redirect, user_role
 
@@ -510,3 +510,57 @@ def course_pdf(request, slug):
                 ('Practical Labs', 'list', [f'{l.code}: {l.title} ({l.minutes} mins)' for l in course.labs.all()])]
     sub = f'{course.get_level_display()} | {course.category} | about {course.hours} hours'
     return _pdf_response(render_pdf(course.title, sub, sections), course.slug)
+
+
+@login_required
+def learning_hub(request):
+    active_session = LearningSession.objects.filter(user=request.user, ended_at__isnull=True).first()
+    sessions = LearningSession.objects.filter(user=request.user)[:20]
+    questions = CoordinatorQuestion.objects.filter(learner=request.user).select_related('coordinator')[:30]
+    return render(request, 'tracker/learning_hub.html', {
+        'active_session': active_session, 'sessions': sessions, 'questions': questions,
+    })
+
+
+@login_required
+@require_POST
+def learning_session_start(request):
+    if LearningSession.objects.filter(user=request.user, ended_at__isnull=True).exists():
+        messages.warning(request, 'You already have an active learning session. Stop it before starting another.')
+        return redirect('learning_hub')
+    topic = request.POST.get('topic', '').strip()
+    if not topic:
+        messages.error(request, 'Enter the topic you are studying.')
+        return redirect('learning_hub')
+    LearningSession.objects.create(user=request.user, topic=topic[:180])
+    log(request.user, f'Started learning session: {topic[:150]}')
+    return redirect('learning_hub')
+
+
+@login_required
+@require_POST
+def learning_session_stop(request):
+    session = get_object_or_404(LearningSession, user=request.user, ended_at__isnull=True)
+    ended = timezone.now()
+    session.ended_at = ended
+    session.duration_seconds = max(0, int((ended - session.started_at).total_seconds()))
+    session.save(update_fields=['ended_at', 'duration_seconds'])
+    log(request.user, f'Finished learning: {session.topic} ({session.duration_seconds // 60} min)')
+    return redirect('learning_hub')
+
+
+@login_required
+@require_POST
+def coordinator_question_answer(request, pk):
+    question = get_object_or_404(CoordinatorQuestion, pk=pk, learner=request.user)
+    answer = request.POST.get('answer', '').strip()
+    if not answer:
+        messages.error(request, 'Please write an answer before submitting.')
+    else:
+        question.answer = answer
+        question.status = CoordinatorQuestion.STATUS_ANSWERED
+        question.answered_at = timezone.now()
+        question.save(update_fields=['answer', 'status', 'answered_at'])
+        log(request.user, f'Answered coordinator question #{question.pk}')
+        messages.success(request, 'Your answer was submitted to your coordinator.')
+    return redirect('learning_hub')
