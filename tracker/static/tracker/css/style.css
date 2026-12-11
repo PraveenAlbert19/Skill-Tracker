@@ -484,3 +484,28 @@ a.card,a.card:hover,a.card *{text-decoration:none}
  .side-foot{margin-top:auto;flex-shrink:0;padding:.85rem}
  .who-name{font-size:1rem}
 }
+
+
+/* Compact, fully scrollable mobile sidebar so the account panel is not clipped. */
+@media(max-width:900px){
+  .sidebar{
+    height:100vh;
+    height:100dvh;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding:.95rem .85rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .sidebar .brand{margin-bottom:1rem}
+  .sidebar nav{gap:.12rem;flex:0 0 auto}
+  .sidebar nav a{padding:.58rem .8rem;min-height:42px}
+  .sidebar .side-foot{margin-top:1rem;flex:0 0 auto}
+}
+@media(max-height:720px) and (max-width:900px){
+  .sidebar{padding-top:.7rem}
+  .sidebar .brand{margin-bottom:.65rem}
+  .sidebar .brand img{max-height:44px;width:auto}
+  .sidebar nav a{padding:.46rem .75rem;min-height:38px}
+  .sidebar .side-foot{padding:.65rem;margin-top:.7rem}
+  .sidebar .who{margin-bottom:.45rem}
+  .sidebar .who .avatar{width:36px;height:36px;flex-basis:36px}
+}
