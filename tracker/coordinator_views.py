@@ -1,17 +1,14 @@
-from collections import Counter
-from datetime import timedelta
-
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
+from django.contrib import messages
 
 from .analytics import course_progress_for_user, learner_rows, skill_progress_values
-from .models import Activity, CoordinatorAssignment, Enrollment, Goal, LabProgress, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion
+from .models import CoordinatorAssignment, Enrollment, LabProgress, LearningSession, ModuleProgress, Skill, CoordinatorQuestion
 from .permissions import coordinator_required, user_role
 
 
 def coordinator_login(request):
-    """Keep the legacy coordinator URL, but use the shared role-select login page."""
     if request.user.is_authenticated and user_role(request.user) == 'coordinator':
         return redirect('/coordinator/')
     return redirect('/login/?role=coordinator')
@@ -41,43 +38,58 @@ def learner_detail(request, learner_id):
     for skill in skills:
         skill.display_progress = skill_values.get(skill.pk, 0)
     overall = round(sum(skill_values.values()) / len(skill_values)) if skill_values else 0
+
     enrollments = list(Enrollment.objects.filter(user=learner).select_related('course').prefetch_related('course__modules', 'course__labs'))
-    course_ids = [e.course_id for e in enrollments]
+    course_ids = [item.course_id for item in enrollments]
     course_values = course_progress_for_user(learner, course_ids)
-    module_done = set(ModuleProgress.objects.filter(user=learner, module__course_id__in=course_ids).values_list('module_id', flat=True))
-    lab_progress = {lp.lab_id: lp for lp in LabProgress.objects.filter(user=learner, lab__course_id__in=course_ids).select_related('lab').only(
-        'id', 'user_id', 'lab_id', 'done', 'updated_at', 'lab__id', 'lab__steps', 'lab__course_id')}
+    completed_module_ids = set(ModuleProgress.objects.filter(
+        user=learner, module__course_id__in=course_ids
+    ).values_list('module_id', flat=True))
+    lab_progress = {
+        item.lab_id: item for item in LabProgress.objects.filter(
+            user=learner, lab__course_id__in=course_ids
+        ).select_related('lab')
+    }
+
     course_data = []
+    module_total = module_done_count = lab_step_total = lab_step_done_count = 0
     for enrollment in enrollments:
         course = enrollment.course
-        modules = [{'title': m.title, 'done': m.pk in module_done} for m in course.modules.all()]
+        modules = []
+        for module in course.modules.all():
+            done = module.pk in completed_module_ids
+            modules.append({'title': module.title, 'done': done})
+            module_total += 1
+            module_done_count += int(done)
+
         labs = []
         for lab in course.labs.all():
-            lp = lab_progress.get(lab.pk)
-            done = len(lp.done_set & set(range(lab.step_count))) if lp else 0
+            progress = lab_progress.get(lab.pk)
+            done = len(progress.done_set & set(range(lab.step_count))) if progress else 0
             labs.append({'title': lab.title, 'code': lab.code, 'done': done, 'total': lab.step_count})
-        course_data.append({'course': course, 'progress': course_values.get((learner.pk, course.pk), 0),
-                            'modules': modules, 'labs': labs})
-    goals = Goal.objects.filter(user=learner).select_related('skill')
-    tasks = list(Task.objects.filter(user=learner).select_related('skill'))
-    activities = Activity.objects.filter(user=learner).only('id', 'message', 'created_at').order_by('-created_at')[:50]
-    completed_tasks = [t for t in tasks if t.completed]
-    on_time_rate = round(100 * sum(bool(t.completed_at and timezone.localtime(t.completed_at).date() <= t.deadline) for t in completed_tasks) / len(completed_tasks)) if completed_tasks else 0
-    activity_rows = list(Activity.objects.filter(user=learner, created_at__gte=timezone.now() - timedelta(days=30)).values_list('created_at__date').order_by('created_at__date'))
-    daily = Counter(row[0] for row in activity_rows)
-    days = [timezone.localdate() - timedelta(days=i) for i in range(29, -1, -1)]
-    charts = {
-        'courses': {'labels': [d['course'].title for d in course_data], 'values': [d['progress'] for d in course_data]},
-        'activity': {'labels': [d.strftime('%d %b') for d in days], 'values': [daily.get(d, 0) for d in days]},
-    }
+            lab_step_total += lab.step_count
+            lab_step_done_count += done
+
+        course_data.append({
+            'course': course,
+            'progress': course_values.get((learner.pk, course.pk), 0),
+            'modules': modules,
+            'labs': labs,
+        })
+
+    sessions = list(LearningSession.objects.filter(user=learner)[:30])
+    total_study_seconds = sum(session.duration_seconds for session in sessions if session.ended_at)
+    hours, remainder = divmod(total_study_seconds, 3600)
+    minutes = remainder // 60
+    study_time = f'{hours}h {minutes}m' if hours else f'{minutes}m'
+    completed_skills = sum(skill.status == 'completed' for skill in skills)
+
     return render(request, 'coordinator/learner_detail.html', {
         'learner': learner, 'overall': overall, 'skills': skills, 'courses': course_data,
-        'goals': goals, 'tasks': tasks, 'activities': activities,
-        'overdue_count': sum(t.is_overdue for t in tasks), 'completed_count': len(completed_tasks),
-        'pending_count': sum(not t.completed for t in tasks), 'on_time_rate': on_time_rate,
-        'charts': charts,
-        'learning_sessions': LearningSession.objects.filter(user=learner)[:40],
-        'questions': CoordinatorQuestion.objects.filter(learner=learner).select_related('coordinator')[:40],
+        'completed_skills': completed_skills, 'module_done_count': module_done_count,
+        'module_total': module_total, 'lab_step_done_count': lab_step_done_count,
+        'lab_step_total': lab_step_total, 'study_time': study_time,
+        'learning_sessions': sessions,
     })
 
 
@@ -91,10 +103,6 @@ def permission_denied(request, exception=None):
     return render(request, 'coordinator/403.html', status=403)
 
 
-from django.contrib import messages
-from django.views.decorators.http import require_POST
-
-
 @require_POST
 @coordinator_required
 def ask_learner_question(request, learner_id):
@@ -103,8 +111,6 @@ def ask_learner_question(request, learner_id):
     if not question_text:
         messages.error(request, 'Write a question before sending.')
     else:
-        CoordinatorQuestion.objects.create(
-            coordinator=request.user, learner=learner, question=question_text,
-        )
+        CoordinatorQuestion.objects.create(coordinator=request.user, learner=learner, question=question_text)
         messages.success(request, f'Question sent to {learner.username}.')
     return redirect('coordinator:learner_detail', learner_id=learner.pk)
