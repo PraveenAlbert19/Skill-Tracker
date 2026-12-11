@@ -10,4 +10,14 @@
   <button class="btn primary block">Create account</button>
   <p class="muted">Already registered? <a href="{% url 'login' %}">Log in</a></p>
 </form>
+<script>
+(function(){
+  var role=document.getElementById('id_account_type');
+  var code=document.getElementById('id_coordinator_code');
+  if(!role||!code)return;
+  var label=code.closest('label');
+  function update(){if(label)label.hidden=role.value!=='coordinator';}
+  role.addEventListener('change',update);update();
+})();
+</script>
 {% endblock %}
