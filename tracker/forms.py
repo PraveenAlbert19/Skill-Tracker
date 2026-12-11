@@ -1,9 +1,11 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.utils import timezone
+import secrets
 
-from .models import Course, Goal, Skill, Task
+from .models import Course, Goal, Profile, Skill, Task
 
 DATE = forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')
 
@@ -42,10 +44,7 @@ class SkillForm(ScopedForm):
     class Meta:
         model = Skill
         fields = ['course', 'name', 'category', 'priority', 'status', 'description']
-        widgets = {
-            'course': CourseSelect(),
-            'description': forms.Textarea(attrs={'rows': 3}),
-        }
+        widgets = {'course': CourseSelect(), 'description': forms.Textarea(attrs={'rows': 3})}
         labels = {'course': 'Linked course (optional)'}
         help_texts = {'course': 'Pick a course to get its roadmap and practical labs.'}
 
@@ -93,6 +92,16 @@ class TaskForm(ScopedForm):
 
 class RegisterForm(UserCreationForm):
     email = forms.EmailField(required=True)
+    account_type = forms.ChoiceField(
+        choices=[(Profile.ROLE_LEARNER, 'Learner'), (Profile.ROLE_COORDINATOR, 'Coordinator')],
+        initial=Profile.ROLE_LEARNER,
+        label='Register as',
+    )
+    coordinator_code = forms.CharField(
+        required=False, label='Coordinator access code',
+        widget=forms.PasswordInput(attrs={'autocomplete': 'off'}),
+        help_text='Required only when registering as a coordinator.',
+    )
 
     class Meta:
         model = User
@@ -108,3 +117,22 @@ class RegisterForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError('An account with this email already exists.')
         return email
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('account_type') == Profile.ROLE_COORDINATOR:
+            expected = getattr(settings, 'COORDINATOR_SIGNUP_CODE', '')
+            supplied = cleaned.get('coordinator_code') or ''
+            if not expected:
+                self.add_error('account_type', 'Coordinator registration is currently closed. Ask the administrator to configure the coordinator access code.')
+            elif not secrets.compare_digest(supplied, expected):
+                self.add_error('coordinator_code', 'The coordinator access code is incorrect.')
+        return cleaned
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit:
+            profile, _ = Profile.objects.get_or_create(user=user)
+            profile.role = self.cleaned_data['account_type']
+            profile.save(update_fields=['role'])
+        return user
