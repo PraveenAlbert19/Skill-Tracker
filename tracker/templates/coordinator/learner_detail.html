@@ -1,28 +1,45 @@
-{% extends 'coordinator/base.html' %}{% block title %}{{ learner.username }}{% endblock %}{% block heading %}Learner analysis{% endblock %}
+{% extends 'coordinator/base.html' %}
+{% block title %}{{ learner.username }} learning progress{% endblock %}
+{% block heading %}Learning progress{% endblock %}
 {% block content %}
 <a class="coord-back" href="{% url 'coordinator:overview' %}">← Back to learners</a>
-<section class="hero coord-hero"><div class="hero-text"><span class="coord-eyebrow">LEARNER PROFILE</span><h2>{{ learner.username }}</h2><p>{{ overall }}% overall progress · {{ courses|length }} enrolled course{{ courses|length|pluralize }}</p></div><div class="ring" data-p="{{ overall }}" style="--p:{{ overall }}"><div><strong>{{ overall }}%</strong><span>overall</span></div></div></section>
-<section class="stats coord-stats"><div class="stat"><span class="tile g-blue">✓</span><div><small>Completed tasks</small><strong>{{ completed_count }}</strong></div></div><div class="stat"><span class="tile g-orange">◷</span><div><small>Pending tasks</small><strong>{{ pending_count }}</strong></div></div><div class="stat"><span class="tile g-cyan">!</span><div><small>Overdue tasks</small><strong>{{ overdue_count }}</strong></div></div><div class="stat"><span class="tile g-green">%</span><div><small>On-time rate</small><strong>{{ on_time_rate }}%</strong></div></div></section>
-<section class="card"><h3>Course progress</h3>{% for item in courses %}<div class="coord-course"><div class="between"><strong>{{ item.course.title }}</strong><span>{{ item.progress }}%</span></div><div class="coord-bar"><i style="width:{{ item.progress }}%"></i></div>
-<div class="coord-subsections"><div><strong>Modules</strong>{% for module in item.modules %}<div class="coord-state">{% if module.done %}<span class="coord-check">✓</span>{% else %}<span class="coord-pending">○</span>{% endif %}{{ module.title }}</div>{% empty %}<small class="muted">No modules</small>{% endfor %}</div>
-<div><strong>Practical labs</strong>{% for lab in item.labs %}<div class="coord-state"><span class="coord-pending">◈</span>{{ lab.code }} · {{ lab.done }}/{{ lab.total }} steps</div>{% empty %}<small class="muted">No labs</small>{% endfor %}</div></div></div>{% empty %}<p class="muted">No enrolled courses yet.</p>{% endfor %}</section>
-<section class="grid two"><div class="card"><h3>Skills</h3>{% for skill in skills %}<div class="coord-line"><div class="between"><strong>{{ skill.name }}</strong><span>{{ skill.get_status_display }}</span></div><div class="coord-bar"><i style="width:{{ skill.display_progress }}%"></i></div><small class="muted">{{ skill.display_progress }}%</small></div>{% empty %}<p class="muted">No skills recorded.</p>{% endfor %}</div>
-<div class="card"><h3>Goals</h3>{% for goal in goals %}<div class="coord-line"><div class="between"><strong>{{ goal.title }}</strong><span>{{ goal.progress }}%</span></div><div class="coord-bar"><i style="width:{{ goal.progress }}%"></i></div><small class="muted">Target {{ goal.target_date|date:"d M Y" }}</small></div>{% empty %}<p class="muted">No goals recorded.</p>{% endfor %}</div></section>
-<section class="grid two"><div class="card"><h3>Tasks</h3>{% for task in tasks %}<div class="coord-task"><div><strong>{{ task.title }}</strong><small class="muted">Deadline {{ task.deadline|date:"d M Y" }}</small></div>{% if task.completed %}<span class="coord-ontrack">Completed</span>{% elif task.is_overdue %}<span class="coord-risk">Overdue</span>{% else %}<span class="coord-count">Pending</span>{% endif %}</div>{% empty %}<p class="muted">No tasks recorded.</p>{% endfor %}</div>
-<div class="card"><h3>Recent activity</h3>{% for activity in activities %}<div class="coord-activity"><span class="coord-dot"></span><div>{{ activity.message }}<small class="muted">{{ activity.created_at|date:"d M Y, H:i" }}</small></div></div>{% empty %}<p class="muted">No activity recorded.</p>{% endfor %}</div></section>
-
-<section class="card"><h3>Learning time & topics</h3><p class="muted">Time is recorded when the learner starts and stops a learning session.</p>
-{% for session in learning_sessions %}<div class="coord-task"><div><strong>{{ session.topic }}</strong><small class="muted">Started {{ session.started_at|date:"d M Y, H:i" }}{% if session.ended_at %} · Ended {{ session.ended_at|date:"H:i" }}{% else %} · Currently learning{% endif %}</small></div><span class="coord-count">{% if session.ended_at %}{{ session.duration_label }}{% else %}Active{% endif %}</span></div>{% empty %}<p class="muted">No learning sessions recorded yet.</p>{% endfor %}
+<section class="hero coord-hero">
+  <div class="hero-text"><span class="coord-eyebrow">LEARNER PROGRESS</span><h2>{{ learner.username }}</h2><p>Topics studied, courses completed and learning progress.</p></div>
+  <div class="ring" style="--p:{{ overall }}"><div><strong>{{ overall }}%</strong><span>overall progress</span></div></div>
 </section>
-<section class="card"><h3>Ask this learner a question</h3><form method="post" action="{% url 'coordinator:ask_question' learner.pk %}">{% csrf_token %}<label for="coord-question">Question about their current topic or understanding</label><textarea class="input" id="coord-question" name="question" rows="3" required placeholder="Explain the difference between a process and a thread..."></textarea><button class="btn primary" type="submit">Send question</button></form>
-<h3>Question & answer history</h3>{% for q in questions %}<div class="coord-line"><strong>{{ q.question }}</strong><small class="muted">{{ q.created_at|date:"d M Y, H:i" }} · {{ q.get_status_display }}</small>{% if q.answer %}<p>{{ q.answer|linebreaksbr }}</p><small class="muted">Answered {{ q.answered_at|date:"d M Y, H:i" }}</small>{% else %}<p class="muted">Waiting for learner's answer.</p>{% endif %}</div>{% empty %}<p class="muted">No questions sent yet.</p>{% endfor %}
+<section class="stats coord-stats">
+  <div class="stat"><span class="tile g-blue">✓</span><div><small>Modules completed</small><strong>{{ module_done_count }}<small class="muted">of {{ module_total }}</small></strong></div></div>
+  <div class="stat"><span class="tile g-cyan">⌁</span><div><small>Lab steps completed</small><strong>{{ lab_step_done_count }}<small class="muted">of {{ lab_step_total }}</small></strong></div></div>
+  <div class="stat"><span class="tile g-green">★</span><div><small>Skills completed</small><strong>{{ completed_skills }}<small class="muted">of {{ skills|length }}</small></strong></div></div>
+  <div class="stat"><span class="tile g-orange">◷</span><div><small>Recorded learning time</small><strong>{{ study_time }}</strong></div></div>
 </section>
-
-<section class="grid two"><div class="card"><h3>Progress by course</h3><div class="chart-box"><canvas id="coord-course-chart"></canvas></div></div><div class="card"><h3>Activity · last 30 days</h3><div class="chart-box"><canvas id="coord-activity-chart"></canvas></div></div></section>
-{{ charts|json_script:"coord-chart-data" }}
+<section class="card">
+  <h3>Course learning progress</h3>
+  {% for item in courses %}
+    <div class="coord-course">
+      <div class="between"><strong>{{ item.course.title }}</strong><strong>{{ item.progress }}%</strong></div>
+      <div class="coord-bar"><i style="width:{{ item.progress }}%"></i></div>
+      <div class="coord-subsections">
+        <div><strong>Learning modules</strong>
+          {% for module in item.modules %}<div class="coord-state">{% if module.done %}<span class="coord-check">✓</span>{% else %}<span class="coord-pending">○</span>{% endif %}{{ module.title }}{% if module.done %}<span class="coord-ontrack">Completed</span>{% endif %}</div>
+          {% empty %}<small class="muted">No modules in this course.</small>{% endfor %}
+        </div>
+        <div><strong>Practical labs</strong>
+          {% for lab in item.labs %}<div class="coord-state"><span class="coord-pending">◈</span><span>{{ lab.title }}</span><small class="muted">{{ lab.done }}/{{ lab.total }} steps</small></div><div class="coord-bar"><i style="width:{% if lab.total %}{% widthratio lab.done lab.total 100 %}{% else %}0{% endif %}%"></i></div>
+          {% empty %}<small class="muted">No practical labs in this course.</small>{% endfor %}
+        </div>
+      </div>
+    </div>
+  {% empty %}<p class="muted">This learner has not enrolled in any courses yet.</p>{% endfor %}
+</section>
+<section class="card">
+  <h3>Skills learned</h3>
+  {% for skill in skills %}<div class="coord-line"><div class="between"><strong>{{ skill.name }}</strong><span class="{% if skill.status == 'completed' %}coord-ontrack{% else %}coord-count{% endif %}">{{ skill.get_status_display }}</span></div><div class="coord-bar"><i style="width:{{ skill.display_progress }}%"></i></div><small class="muted">{{ skill.display_progress }}% progress{% if skill.course %} · {{ skill.course.title }}{% endif %}</small></div>
+  {% empty %}<p class="muted">No skills have been added yet.</p>{% endfor %}
+</section>
+<section class="card">
+  <h3>Topics studied</h3><p class="muted">Topics and time are based on the learner's recorded learning sessions.</p>
+  {% for session in learning_sessions %}<div class="coord-task"><div><strong>{{ session.topic }}</strong><small class="muted">{{ session.started_at|date:"d M Y · H:i" }}{% if session.ended_at %} · Session completed{% else %} · Currently learning{% endif %}</small></div>{% if session.ended_at %}<span class="coord-count">{{ session.duration_label }}</span>{% else %}<span class="coord-ontrack">Active</span>{% endif %}</div>
+  {% empty %}<p class="muted">No learning topics recorded yet.</p>{% endfor %}
+</section>
 {% endblock %}
-{% block scripts %}<script>
-(function(){var el=document.getElementById('coord-chart-data');if(!el||!window.Chart)return;var d=JSON.parse(el.textContent);var grid='rgba(143,156,196,.14)';
-function draw(id,key,type){var c=document.getElementById(id);if(!c)return;var x=c.getContext('2d');var g=x.createLinearGradient(0,0,0,240);g.addColorStop(0,'rgba(61,107,255,.48)');g.addColorStop(1,'rgba(124,77,255,.02)');new Chart(c,{type:type,data:{labels:d[key].labels,datasets:[{data:d[key].values,borderColor:'#7c8dff',backgroundColor:g,fill:true,tension:.38,pointRadius:2,pointBackgroundColor:'#ffc53d'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},ticks:{color:'#8f9cc4',maxTicksLimit:8}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:'#8f9cc4'}}}}});}
-draw('coord-course-chart','courses','bar');draw('coord-activity-chart','activity','line');})();
-</script>{% endblock %}
