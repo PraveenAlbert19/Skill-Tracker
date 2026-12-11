@@ -95,6 +95,7 @@ class RegisterForm(UserCreationForm):
     account_type = forms.ChoiceField(
         choices=[(Profile.ROLE_LEARNER, 'Learner'), (Profile.ROLE_COORDINATOR, 'Coordinator')],
         initial=Profile.ROLE_LEARNER,
+        required=False,
         label='Register as',
     )
     coordinator_code = forms.CharField(
