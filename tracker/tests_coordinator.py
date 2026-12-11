@@ -124,3 +124,46 @@ class CoordinatorMetricTests(TestCase):
     def test_new_users_receive_learner_profile(self):
         user = User.objects.create_user('new_learner', password='NewPass123!')
         self.assertEqual(user.profile.role, Profile.ROLE_LEARNER)
+
+
+class RegistrationRoleTests(TestCase):
+    def test_registration_defaults_to_learner(self):
+        response = self.client.post(reverse('register'), {
+            'username': 'newlearner', 'email': 'newlearner@example.test',
+            'password1': 'StrongPass123!x', 'password2': 'StrongPass123!x',
+            'account_type': 'learner',
+        })
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+        user = User.objects.get(username='newlearner')
+        self.assertEqual(user.profile.role, Profile.ROLE_LEARNER)
+
+    def test_coordinator_registration_requires_access_code(self):
+        from django.test import override_settings
+        payload = {
+            'username': 'newcoord', 'email': 'newcoord@example.test',
+            'password1': 'StrongPass123!x', 'password2': 'StrongPass123!x',
+            'account_type': 'coordinator', 'coordinator_code': 'wrong-code',
+        }
+        with override_settings(COORDINATOR_SIGNUP_CODE='secret-invite'):
+            response = self.client.post(reverse('register'), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username='newcoord').exists())
+
+    def test_coordinator_registration_with_valid_code(self):
+        from django.test import override_settings
+        payload = {
+            'username': 'newcoord', 'email': 'newcoord@example.test',
+            'password1': 'StrongPass123!x', 'password2': 'StrongPass123!x',
+            'account_type': 'coordinator', 'coordinator_code': 'secret-invite',
+        }
+        with override_settings(COORDINATOR_SIGNUP_CODE='secret-invite'):
+            response = self.client.post(reverse('register'), payload)
+        self.assertRedirects(response, '/coordinator/', fetch_redirect_response=False)
+        user = User.objects.get(username='newcoord')
+        self.assertEqual(user.profile.role, Profile.ROLE_COORDINATOR)
+        self.client.logout()
+        login_response = self.client.post(reverse('login'), {
+            'account_type': 'coordinator', 'username': 'newcoord',
+            'password': 'StrongPass123!x',
+        })
+        self.assertRedirects(login_response, '/coordinator/', fetch_redirect_response=False)
