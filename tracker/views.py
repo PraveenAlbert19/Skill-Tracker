@@ -76,6 +76,9 @@ def register(request):
     if request.method == 'POST' and form.is_valid():
         user = form.save()
         login(request, user)
+        if user.profile.role == 'coordinator':
+            messages.success(request, 'Coordinator account created. You can now access the coordinator dashboard.')
+            return redirect('/coordinator/')
         log(user, 'Joined JosTEL Skill Track')
         messages.success(request, 'Welcome to JosTEL Skill Track. Add your first skill to get started.')
         return redirect('dashboard')
