@@ -113,6 +113,9 @@ class RegisterForm(UserCreationForm):
         for f in self.fields.values():
             f.widget.attrs['class'] = 'input'
 
+    def clean_account_type(self):
+        return self.cleaned_data.get('account_type') or Profile.ROLE_LEARNER
+
     def clean_email(self):
         email = self.cleaned_data['email'].lower()
         if User.objects.filter(email__iexact=email).exists():
