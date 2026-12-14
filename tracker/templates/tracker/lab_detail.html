@@ -40,10 +40,13 @@
       <div><span class="friendly-step-label">YOUR TURN</span><h3>Let's do this, one step at a time</h3></div>
       <span class="chip">{{ row.total }} small steps</span>
     </div>
-    <p class="muted friendly-helper">Try each step, then tap its circle to mark it complete. You can change it later.</p>
-    <ol class="steps friendly-steps">{% for s in steps %}<li id="step-{{ s.i }}" class="{% if s.done %}done{% endif %}">
-      <form method="post" class="lab-step-form" action="{% url 'lab_step' lab.code s.i %}">{% csrf_token %}<button type="submit" class="check lab-check" aria-pressed="{{ s.done|yesno:'true,false' }}" aria-label="{% if s.done %}Mark step not done{% else %}Mark step done{% endif %}">{% if s.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</button></form>
-      <span>{{ s.text }}</span></li>{% endfor %}</ol>
+    <p class="muted friendly-helper">Follow the mission path below. Finish a step to light up its checkpoint. You can revisit any step whenever you need.</p>
+    <div class="lab-level-summary"><span><strong>{{ row.total }}</strong> checkpoints</span><span><strong>{{ row.done }}</strong> cleared</span><span><strong>{{ row.pct }}%</strong> progress</span></div>
+    <ol class="steps friendly-steps lab-level-path">{% for s in steps %}<li id="step-{{ s.i }}" class="lab-level {% if s.done %}done{% endif %}" data-level="{{ forloop.counter }}">
+      <form method="post" class="lab-step-form" action="{% url 'lab_step' lab.code s.i %}">{% csrf_token %}<button type="submit" class="check lab-check lab-level-node" aria-pressed="{{ s.done|yesno:'true,false' }}" aria-label="{% if s.done %}Mark step not done{% else %}Mark step done{% endif %}">{% if s.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</button></form>
+      <span class="lab-level-copy"><small>LEVEL {{ forloop.counter }}</small><strong>{{ s.text }}</strong><em>{% if s.done %}Checkpoint cleared{% else %}Complete this checkpoint{% endif %}</em></span>
+      <span class="lab-level-state" aria-hidden="true">{% if s.done %}★{% else %}{{ forloop.counter|stringformat:"02d" }}{% endif %}</span>
+    </li>{% endfor %}</ol>
     <form method="post" action="{% url 'lab_reset' lab.code %}" class="friendly-reset">{% csrf_token %}<button class="btn sm danger-o">Start this challenge again</button></form>
   </section>
 
