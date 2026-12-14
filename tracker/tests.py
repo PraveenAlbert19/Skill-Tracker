@@ -325,3 +325,58 @@ class CourseSkillSyncTests(Base):
         from pathlib import Path
         css_path = Path(__file__).resolve().parent / 'static' / 'tracker' / 'css' / 'style.css'
         self.assertIn('.steps li.done .check{background:var(--g-green)', css_path.read_text())
+
+
+
+class DailyTaskLearningFlowTests(Base):
+    def test_task_stays_open_until_explicit_completion_and_daily_history_is_saved(self):
+        from .models import DailyTaskUpdate
+        task = Task.objects.create(
+            user=self.u, title='Learn AWS S3', deadline=self.tomorrow,
+            point_of_view='I want to understand private object storage.',
+        )
+        response = self.client.post(reverse('task_daily_update', args=[task.pk]), {
+            'update_date': timezone.localdate().isoformat(),
+            'progress_percent': '20',
+            'point_of_view': 'The console was new to me.',
+            'what_learned': 'Buckets store objects and have access controls.',
+            'practical_work': 'Created a test bucket.',
+        })
+        self.assertRedirects(response, reverse('task_detail', args=[task.pk]))
+        task.refresh_from_db()
+        self.assertFalse(task.completed)
+        entry = DailyTaskUpdate.objects.get(task=task)
+        self.assertEqual(entry.progress_percent, 20)
+        self.assertEqual(entry.what_learned, 'Buckets store objects and have access controls.')
+        self.assertContains(self.client.get(reverse('task_detail', args=[task.pk])), 'Created a test bucket.')
+
+    def test_daily_entry_is_updated_not_duplicated_for_same_date(self):
+        from .models import DailyTaskUpdate
+        task = Task.objects.create(user=self.u, title='Study Git', deadline=self.tomorrow)
+        payload = {
+            'update_date': timezone.localdate().isoformat(),
+            'progress_percent': '10', 'what_learned': 'First draft',
+        }
+        self.client.post(reverse('task_daily_update', args=[task.pk]), payload)
+        payload.update(progress_percent='25', what_learned='Updated explanation')
+        self.client.post(reverse('task_daily_update', args=[task.pk]), payload)
+        self.assertEqual(DailyTaskUpdate.objects.filter(task=task).count(), 1)
+        self.assertEqual(DailyTaskUpdate.objects.get(task=task).progress_percent, 25)
+
+    def test_timer_session_can_be_linked_to_task(self):
+        from .models import LearningSession
+        task = Task.objects.create(user=self.u, title='Practise Python', deadline=self.tomorrow)
+        response = self.client.post(reverse('learning_session_start'), {'task': task.pk})
+        self.assertRedirects(response, reverse('task_detail', args=[task.pk]))
+        session = LearningSession.objects.get(user=self.u, ended_at__isnull=True)
+        self.assertEqual(session.task, task)
+        self.assertEqual(session.topic, task.title)
+
+    def test_cannot_save_future_daily_update(self):
+        from .models import DailyTaskUpdate
+        task = Task.objects.create(user=self.u, title='Study safely', deadline=self.tomorrow)
+        future = timezone.localdate() + timedelta(days=1)
+        self.client.post(reverse('task_daily_update', args=[task.pk]), {
+            'update_date': future.isoformat(), 'progress_percent': 5, 'what_learned': 'Future note',
+        })
+        self.assertFalse(DailyTaskUpdate.objects.filter(task=task).exists())
