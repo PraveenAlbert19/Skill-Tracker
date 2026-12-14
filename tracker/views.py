@@ -542,6 +542,17 @@ def learning_session_start(request):
 
 @login_required
 @require_POST
+def learning_session_update(request, pk):
+    session = get_object_or_404(LearningSession, pk=pk, user=request.user, ended_at__isnull=False)
+    session.what_learned = request.POST.get('what_learned', '').strip()[:10000]
+    session.practical_work = request.POST.get('practical_work', '').strip()[:10000]
+    session.save(update_fields=['what_learned', 'practical_work'])
+    messages.success(request, 'Learning journal entry saved.')
+    return redirect('learning_hub')
+
+
+@login_required
+@require_POST
 def learning_session_stop(request):
     session = get_object_or_404(LearningSession, user=request.user, ended_at__isnull=True)
     ended = timezone.now()
