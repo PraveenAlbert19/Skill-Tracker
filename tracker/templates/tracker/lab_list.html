@@ -2,29 +2,48 @@
 {% block heading %}Practical labs{% endblock %}
 {% block actions %}<span class="chip ok mono">Completed {{ approved }} / {{ total }}</span>{% endblock %}
 {% block content %}
-<div class="level-intro card">
-  <div><span class="level-kicker">YOUR LEARNING ADVENTURE</span><h2>Choose your next level</h2>
-    <p class="muted">Small challenges, one step at a time. Complete a lab to light up your path.</p></div>
-  <div class="level-total"><strong>{{ approved }} / {{ total }}</strong><span>levels complete</span></div>
+<section class="game-world">
+  <div class="game-world-spark spark-one">✦</div><div class="game-world-spark spark-two">✧</div><div class="game-world-spark spark-three">✦</div>
+  <div class="game-world-top">
+    <div><span class="game-eyebrow">JOSTEL SKILL QUEST</span><h2>Adventure awaits!</h2>
+      <p>Pick a level, try something new, and collect your stars.</p></div>
+    <div class="game-score"><span class="score-cup">★</span><strong>{{ approved }} / {{ total }}</strong><small>levels cleared</small></div>
+  </div>
+  <div class="game-world-progress"><span style="width:{% if total %}{% widthratio approved total 100 %}{% else %}0{% endif %}%"></span></div>
+  <div class="game-world-footer"><span>🌟 Your progress</span><span>Keep learning at your own pace</span></div>
+</section>
+
+<div class="game-filter-row"><span class="game-filter-label">CHOOSE YOUR WORLD</span>
+  <div class="pills"><a class="{% if not current %}on{% endif %}" href="{% url 'labs' %}">All levels</a>
+  {% for t in tags %}<a class="{% if current == t %}on{% endif %}" href="?tag={{ t }}">{{ t }}</a>{% endfor %}</div>
 </div>
-<div class="pills"><a class="{% if not current %}on{% endif %}" href="{% url 'labs' %}">All levels</a>
-{% for t in tags %}<a class="{% if current == t %}on{% endif %}" href="?tag={{ t }}">{{ t }}</a>{% endfor %}</div>
+
 {% if rows %}
-<div class="level-map">
-  <div class="level-map-line" aria-hidden="true"></div>
+<div class="quest-map">
+  <div class="quest-path" aria-hidden="true"></div>
   {% for r in rows %}
-  <a class="level-node-card {% if r.status == 'completed' %}level-done{% elif r.status == 'in_progress' %}level-active{% endif %}" href="{% url 'lab_detail' r.lab.code %}">
-    <span class="level-orb">{% if r.status == 'completed' %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</span>
-    <span class="level-info">
-      <span class="level-meta"><span>{{ r.lab.code }}</span><span>{{ r.lab.minutes }} min</span></span>
-      <strong>{{ r.lab.title }}</strong>
-      <span class="level-sub">{{ r.lab.tag }} · {{ r.lab.difficulty }}</span>
-      <span class="level-progress-copy">{% if r.status == 'completed' %}Level cleared!{% elif r.status == 'in_progress' %}{{ r.done }} of {{ r.total }} steps · Keep going{% else %}{{ r.total }} steps · Ready when you are{% endif %}</span>
-      <span class="level-mini-bar"><i style="width:{{ r.pct }}%"></i></span>
-    </span>
-    <span class="level-open">{% if r.status == 'completed' %}Replay{% elif r.status == 'in_progress' %}Continue{% else %}Start{% endif %} <span aria-hidden="true">→</span></span>
-  </a>
+  <div class="quest-stop-wrap quest-stop-{{ forloop.counter|divisibleby:2|yesno:'right,left' }}">
+    <a class="quest-stop {% if r.status == 'completed' %}quest-cleared{% elif r.status == 'in_progress' %}quest-current{% endif %}" href="{% url 'lab_detail' r.lab.code %}">
+      <span class="quest-node">
+        <span class="quest-node-shine"></span>
+        <span class="quest-node-number">{% if r.status == 'completed' %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+        <span class="quest-node-stars">{% if r.status == 'completed' %}★★★{% elif r.status == 'in_progress' %}★★☆{% else %}☆☆☆{% endif %}</span>
+      </span>
+      <span class="quest-card">
+        <span class="quest-card-top"><span class="quest-code">{{ r.lab.code }}</span><span class="quest-time">⏱ {{ r.lab.minutes }} min</span></span>
+        <strong>{{ r.lab.title }}</strong>
+        <span class="quest-topic">{{ r.lab.tag }} · {{ r.lab.difficulty }}</span>
+        <span class="quest-card-bottom">
+          <span class="quest-status">{% if r.status == 'completed' %}✨ Level cleared!{% elif r.status == 'in_progress' %}🚀 You're on your way{% else %}🎯 Ready for a challenge?{% endif %}</span>
+          <span class="quest-action">{% if r.status == 'completed' %}PLAY AGAIN{% elif r.status == 'in_progress' %}CONTINUE{% else %}LET'S GO{% endif %} <b>›</b></span>
+        </span>
+        <span class="quest-meter"><i style="width:{{ r.pct }}%"></i></span>
+        <small class="quest-steps">{{ r.done }} / {{ r.total }} mini steps completed</small>
+      </span>
+    </a>
+  </div>
   {% endfor %}
+  <div class="quest-finish">🏆 <strong>Keep going!</strong> Every level makes you stronger.</div>
 </div>
 {% else %}<div class="card empty"><h2>No levels found</h2><p>Run <code>python manage.py seed_content</code> to load the built-in labs.</p></div>{% endif %}
 {% endblock %}
