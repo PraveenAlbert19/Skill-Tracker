@@ -40,10 +40,10 @@
   <p class="muted">Save one entry for each day. If you edit today's entry, it updates that date's record instead of creating duplicates.</p>
   <form method="post" action="{% url 'task_daily_update' task.pk %}" class="form-card">{% csrf_token %}
     <label for="update-date">Learning date</label><input class="input" type="date" id="update-date" name="update_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
-    <label for="progress-percent">Overall task progress (%)</label><input class="input" type="number" id="progress-percent" name="progress_percent" min="0" max="100" value="{% if updates %}{{ updates.0.progress_percent }}{% else %}0{% endif %}" required>
-    <label for="daily-view">My point of view / reflection today</label><textarea class="input" id="daily-view" name="point_of_view" rows="3" maxlength="10000" placeholder="What did you think about today's learning? What was easy or difficult?"></textarea>
-    <label for="what-learned">What did you learn today? *</label><textarea class="input" id="what-learned" name="what_learned" rows="4" maxlength="10000" required placeholder="Explain what you understood in your own words..."></textarea>
-    <label for="practical-work">What practical work did you complete?</label><textarea class="input" id="practical-work" name="practical_work" rows="3" maxlength="10000" placeholder="Commands, exercises, code, experiments or tasks completed..."></textarea>
+    <label for="progress-percent">Overall task progress (%)</label><input class="input" type="number" id="progress-percent" name="progress_percent" min="0" max="100" value="{% if today_update %}{{ today_update.progress_percent }}{% else %}0{% endif %}" required>
+    <label for="daily-view">My point of view / reflection today</label><textarea class="input" id="daily-view" name="point_of_view" rows="3" maxlength="10000" placeholder="What did you think about today's learning? What was easy or difficult?">{% if today_update %}{{ today_update.point_of_view }}{% endif %}</textarea>
+    <label for="what-learned">What did you learn today? *</label><textarea class="input" id="what-learned" name="what_learned" rows="4" maxlength="10000" required placeholder="Explain what you understood in your own words...">{% if today_update %}{{ today_update.what_learned }}{% endif %}</textarea>
+    <label for="practical-work">What practical work did you complete?</label><textarea class="input" id="practical-work" name="practical_work" rows="3" maxlength="10000" placeholder="Commands, exercises, code, experiments or tasks completed...">{% if today_update %}{{ today_update.practical_work }}{% endif %}</textarea>
     <button class="btn primary" type="submit">Save today's update</button>
   </form>
 </section>
