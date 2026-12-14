@@ -31,7 +31,6 @@ urlpatterns = [
     path('tasks/<int:pk>/daily-update/', v.task_daily_update, name='task_daily_update'),
     path('tasks/<int:pk>/complete/', v.task_mark_complete, name='task_mark_complete'),
     path('tasks/<int:pk>/reopen/', v.task_reopen, name='task_reopen'),
-    path('tasks/<int:pk>/toggle/', v.task_toggle, name='task_toggle'),
     path('courses/', v.course_list, name='courses'),
     path('courses/<slug:slug>/', v.course_detail, name='course_detail'),
     path('courses/<slug:slug>/enroll/', v.course_enroll, name='course_enroll'),
