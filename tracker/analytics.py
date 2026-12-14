@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, Max
 from django.utils import timezone
 
-from .models import Activity, Course, Enrollment, LabProgress, ModuleProgress, Skill, Task
+from .models import Activity, Course, Enrollment, LabProgress, ModuleProgress, Profile, Skill, Task
 
 
 def course_progress_map(user_ids, course_ids):
@@ -113,7 +113,8 @@ def learner_risk(last_active, overdue_count, now=None):
 def learner_rows(coordinator):
     """Build assigned learner rows with bulk activity, task and skill metrics."""
     users = list(get_user_model().objects.filter(
-        coordinator_assignments__coordinator=coordinator).only('id', 'username').distinct().order_by('username'))
+        profile__role=Profile.ROLE_LEARNER
+    ).only('id', 'username').distinct().order_by('username'))
     ids = [u.pk for u in users]
     progress = overall_progress_map(users)
     activity = learner_activity_map(ids)
