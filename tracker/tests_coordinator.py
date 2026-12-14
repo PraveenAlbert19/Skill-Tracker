@@ -8,7 +8,7 @@ from django.utils import timezone
 from .analytics import learner_risk, overall_progress_map
 from .models import (
     Activity, CoordinatorAssignment, Course, Enrollment, Goal, Lab, LabProgress,
-    Module, ModuleProgress, Profile, Skill, Task,
+    Module, ModuleProgress, Profile, Skill, Task, DailyTaskUpdate, CoordinatorQuestion,
 )
 
 
@@ -55,6 +55,33 @@ class CoordinatorAccessTests(TestCase):
             coordinator=self.coordinator, learner=self.learner,
             question='What did you practise today?'
         ).exists())
+
+
+    def test_coordinator_can_review_daily_task_entry_and_ask_about_that_day(self):
+        task = Task.objects.create(
+            user=self.learner, title='Learn cloud storage',
+            deadline=timezone.localdate() + timedelta(days=2),
+            point_of_view='I want to understand object storage.',
+        )
+        entry = DailyTaskUpdate.objects.create(
+            task=task, user=self.learner, update_date=timezone.localdate(),
+            progress_percent=35, what_learned='Buckets store objects.',
+            practical_work='Created a private bucket.',
+        )
+        self.client.login(username='coord_a', password='CoordPass123!')
+        detail = self.client.get(reverse('coordinator:learner_detail', args=[self.learner.pk]))
+        self.assertContains(detail, 'Learn cloud storage')
+        self.assertContains(detail, 'Created a private bucket.')
+        response = self.client.post(reverse('coordinator:ask_question', args=[self.learner.pk]), {
+            'daily_update': entry.pk, 'question': 'Why did you enable private access?',
+        })
+        self.assertEqual(response.status_code, 302)
+        question = CoordinatorQuestion.objects.get(learner=self.learner)
+        self.assertEqual(question.daily_update, entry)
+        self.client.logout()
+        self.client.login(username='learner_a', password='LearnerPass123!')
+        task_page = self.client.get(reverse('task_detail', args=[task.pk]))
+        self.assertContains(task_page, 'Why did you enable private access?')
 
     def test_coordinator_write_requests_are_rejected(self):
         CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
