@@ -333,6 +333,7 @@ class CoordinatorQuestion(models.Model):
     coordinator = models.ForeignKey(User, on_delete=models.CASCADE, related_name='questions_asked')
     learner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='coordinator_questions')
     question = models.TextField()
+    daily_update = models.ForeignKey('DailyTaskUpdate', null=True, blank=True, on_delete=models.SET_NULL, related_name='coordinator_questions')
     answer = models.TextField(blank=True)
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
