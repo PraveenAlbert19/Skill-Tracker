@@ -12,6 +12,7 @@ urlpatterns = [
     path('learning/', v.learning_hub, name='learning_hub'),
     path('learning/start/', v.learning_session_start, name='learning_session_start'),
     path('learning/stop/', v.learning_session_stop, name='learning_session_stop'),
+    path('learning/<int:pk>/update/', v.learning_session_update, name='learning_session_update'),
     path('learning/questions/<int:pk>/answer/', v.coordinator_question_answer, name='coordinator_question_answer'),
     path('skills/', v.SkillList.as_view(), name='skills'),
     path('skills/new/', v.SkillCreate.as_view(), name='skill_add'),
