@@ -53,7 +53,7 @@
             {% if entry.practical_work %}<p><strong>Practical work:</strong><br>{{ entry.practical_work|linebreaksbr }}</p>{% endif %}
             {% for q in entry.coordinator_questions.all %}<div class="msg"><strong>Your question:</strong> {{ q.question|linebreaksbr }}{% if q.answer %}<p><strong>Learner's answer:</strong> {{ q.answer|linebreaksbr }}</p>{% else %}<small class="muted">Awaiting learner response</small>{% endif %}</div>{% endfor %}
             <form method="post" action="{% url 'coordinator:ask_question' learner.id %}">{% csrf_token %}<input type="hidden" name="daily_update" value="{{ entry.pk }}"><label>Ask about this day</label><textarea class="input" name="question" rows="2" maxlength="3000" required placeholder="Ask about this day's learning or practical work..."></textarea><button class="btn sm primary" type="submit">Send question</button></form>
-            <a class="muted" href="{% url 'task_detail' task.pk %}#day-{{ entry.update_date|date:'Y-m-d' }}">Open learner's day record</a>
+            <a class="muted" href="#coord-day-{{ entry.pk }}">Jump to this day</a>
           </div>
         </div>
       {% empty %}<p class="muted">No daily updates have been submitted for this task yet.</p>{% endfor %}
