@@ -1,5 +1,6 @@
 {% extends 'coordinator/base.html' %}
-{% block title %}{{ learner.username }} learning progress{% block heading %}Learning progress{% endblock %}
+{% block title %}{{ learner.username }} learning progress{% endblock %}
+{% block heading %}Learning progress{% endblock %}
 {% block content %}
 <a class="coord-back" href="{% url 'coordinator:overview' %}">← Back to learners</a>
 <section class="hero coord-hero">
