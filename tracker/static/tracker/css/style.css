@@ -571,11 +571,11 @@ a.card,a.card:hover,a.card *{text-decoration:none}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes auth-logo-float {
     0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-18px) rotate(-1deg); }
+    50% { transform: translateY(-8px) rotate(-1deg); }
   }
   @keyframes auth-art-float {
     0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-    50% { transform: translate3d(0, -22px, 0) scale(1.06); }
+    50% { transform: translate3d(0, -8px, 0) scale(1.06); }
   }
   body.auth .auth-art .auth-logo {
     animation: auth-logo-float 4.5s ease-in-out infinite !important;
