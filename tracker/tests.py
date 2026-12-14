@@ -64,7 +64,7 @@ class CrudTests(Base):
         self.assertEqual(g.progress, 100)
         self.client.post(reverse('task_add'), {'title': 'Read', 'skill': s.pk, 'task_type': 'daily', 'deadline': self.tomorrow})
         t = Task.objects.get(user=self.u)
-        self.client.post(reverse('task_toggle', args=[t.pk]))
+        self.client.post(reverse('task_mark_complete', args=[t.pk]))
         t.refresh_from_db()
         self.assertTrue(t.completed and t.completed_at)
 
@@ -81,7 +81,7 @@ class OwnershipTests(Base):
         g = Goal.objects.create(user=self.o, skill=s, title='G', target_date=self.tomorrow)
         self.assertEqual(self.client.get(reverse('skill_edit', args=[s.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse('skill_delete', args=[s.pk])).status_code, 404)
-        self.assertEqual(self.client.post(reverse('task_toggle', args=[t.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('task_mark_complete', args=[t.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse('goal_progress', args=[g.pk]), {'progress': 5}).status_code, 404)
         self.assertNotContains(self.client.get(reverse('skills')), 'Secret')
 
