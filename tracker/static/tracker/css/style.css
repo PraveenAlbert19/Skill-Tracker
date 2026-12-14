@@ -197,8 +197,7 @@ input[type=date]{color-scheme:dark}.input.num{width:84px;margin:0;padding:.35rem
 .c-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:1.2rem;color:#10131f;background:var(--accent,var(--blue))}
 .meta{display:flex;gap:.9rem;font-size:.8rem;color:var(--muted);margin-bottom:.8rem;font-family:var(--mono)}
 .course-head{border-left:4px solid var(--accent,var(--blue))}.course-head p{margin:.8rem 0 1rem;max-width:70ch}
-.timeline{list-style:none;margin:0;padding:0 0 0 .2rem;position:relative}
-.timeline::before{content:"";position:absolute;left:17px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.timeline{list-style:none;margin:0;padding:0 0 0 .2rem;position:relative}.timeline::before{content:"";position:absolute;left:17px;top:10px;bottom:10px;width:2px;background:var(--line)}
 .node{display:flex;gap:.9rem;align-items:flex-start;padding:.55rem 0;position:relative}
 .node small{display:block}.dot{font-family:var(--mono);font-size:.8rem;background:var(--panel);position:relative;z-index:1;color:var(--muted);width:30px;height:30px;flex-shrink:0}
 .node.done .dot{background:var(--g-green);border-color:transparent;color:#04281b}.node.done strong{color:var(--muted)}
@@ -397,8 +396,7 @@ a.card,a.card:hover,a.card *{text-decoration:none}
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
-  }
-}
+  }}
 
 /* Completed practical steps use the same visible check treatment as tasks. */
 .steps li.done .check{background:var(--g-green);border-color:transparent;color:#04281b}
@@ -508,4 +506,66 @@ a.card,a.card:hover,a.card *{text-decoration:none}
   .sidebar .side-foot{padding:.65rem;margin-top:.7rem}
   .sidebar .who{margin-bottom:.45rem}
   .sidebar .who .avatar{width:36px;height:36px;flex-basis:36px}
+}
+
+/* ===== Subtle, consistent micro-interactions =====
+   Replaces the previous decorative/continuous motion with short,
+   low-distance interactions. No layout, spacing, or palette changes. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Remove page-load choreography, floating backgrounds, pulsing and sheen. */
+  *, *::before, *::after {
+    animation: none !important;
+  }
+
+  .card, .stat, .skill, .course, .lab-card, .mini-course,
+  .btn, .copy, .check, .lab-check, .sidebar nav a,
+  .sidebar nav a .ico, .brand img, .pills a, .item,
+  .steps li, .input, label input, label select, label textarea,
+  .link-btn, .side-logout, .mobile-logout button {
+    transition:
+      transform 200ms ease-out,
+      opacity 200ms ease-out,
+      color 200ms ease-out,
+      background-color 200ms ease-out,
+      border-color 200ms ease-out,
+      box-shadow 200ms ease-out;
+  }
+
+  .card:hover, .stat:hover, .skill:hover, .course:hover,
+  .lab-card:hover, .mini-course:hover {
+    transform: translateY(-2px);
+    border-color: #34447f;
+  }
+
+  .sidebar nav a:hover {
+    transform: translateX(3px);
+    opacity: 1;
+  }
+  .sidebar nav a:hover .ico { transform: translateX(2px); }
+
+  .pills a:hover { transform: translateY(-1px); }
+  .item:hover { background: rgba(124,77,255,.045); }
+  .steps li:hover { border-color: #34447f; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active, .copy:active, .check:active, .lab-check:active,
+  .mobile-logout button:active { transform: scale(.98); }
+  .btn.primary:hover { filter: brightness(1.04); }
+  .brand:hover img { transform: scale(1.025); }
+  .input:focus, label input:focus, label select:focus,
+  label textarea:focus { border-color: var(--blue); }
+  .steps li.saved { box-shadow: 0 0 0 1px rgba(47,211,138,.12); }
+  .bar span { transition: width 220ms ease-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .card:hover, .stat:hover, .skill:hover, .course:hover,
+  .lab-card:hover, .mini-course:hover, .btn:hover,
+  .sidebar nav a:hover, .pills a:hover {
+    transform: none !important;
+  }
 }
