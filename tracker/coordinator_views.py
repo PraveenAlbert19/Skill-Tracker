@@ -1,10 +1,11 @@
 from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from django.contrib import messages
 
 from .analytics import course_progress_for_user, learner_rows, skill_progress_values
-from .models import CoordinatorAssignment, Enrollment, LabProgress, LearningSession, ModuleProgress, Skill, CoordinatorQuestion
+from .models import Profile, Enrollment, LabProgress, LearningSession, ModuleProgress, Skill, CoordinatorQuestion
 from .permissions import coordinator_required, user_role
 
 
@@ -14,12 +15,11 @@ def coordinator_login(request):
     return redirect('/login/?role=coordinator')
 
 
-def _assigned_learner(coordinator, learner_id):
-    assignment = get_object_or_404(
-        CoordinatorAssignment.objects.select_related('learner').only('id', 'learner__id', 'learner__username'),
-        coordinator=coordinator, learner_id=learner_id,
+def _visible_learner(learner_id):
+    return get_object_or_404(
+        get_user_model().objects.filter(profile__role=Profile.ROLE_LEARNER),
+        pk=learner_id,
     )
-    return assignment.learner
 
 
 @require_GET
@@ -32,7 +32,7 @@ def learner_list(request):
 @require_GET
 @coordinator_required
 def learner_detail(request, learner_id):
-    learner = _assigned_learner(request.user, learner_id)
+    learner = _visible_learner(learner_id)
     skills = list(Skill.objects.filter(user=learner).select_related('course').prefetch_related('goals', 'tasks'))
     skill_values = skill_progress_values(skills)
     for skill in skills:
@@ -77,8 +77,16 @@ def learner_detail(request, learner_id):
             'labs': labs,
         })
 
-    sessions = list(LearningSession.objects.filter(user=learner)[:30])
-    total_study_seconds = sum(session.duration_seconds for session in sessions if session.ended_at)
+    session_qs = LearningSession.objects.filter(user=learner)
+    sessions = list(session_qs[:30])
+    total_study_seconds = sum(
+        session.duration_seconds for session in LearningSession.objects.filter(
+            user=learner, ended_at__isnull=False
+        ).only('duration_seconds')
+    )
+    questions = CoordinatorQuestion.objects.filter(
+        learner=learner, coordinator=request.user
+    ).select_related('coordinator')[:30]
     hours, remainder = divmod(total_study_seconds, 3600)
     minutes = remainder // 60
     study_time = f'{hours}h {minutes}m' if hours else f'{minutes}m'
@@ -89,7 +97,7 @@ def learner_detail(request, learner_id):
         'completed_skills': completed_skills, 'module_done_count': module_done_count,
         'module_total': module_total, 'lab_step_done_count': lab_step_done_count,
         'lab_step_total': lab_step_total, 'study_time': study_time,
-        'learning_sessions': sessions,
+        'learning_sessions': sessions, 'questions': questions,
     })
 
 
