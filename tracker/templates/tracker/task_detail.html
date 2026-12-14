@@ -1,0 +1,78 @@
+{% extends 'tracker/base.html' %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block heading %}Learning task{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'tasks' %}">← All tasks</a><a class="btn" href="{% url 'task_edit' task.pk %}">Edit task</a>{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <span class="eyebrow">LEARNING TASK</span>
+    <h2>{{ task.title }}</h2>
+    <p>{% if task.skill %}{{ task.skill }} · {% endif %}{{ task.get_task_type_display }} · Deadline {{ task.deadline|date:"d M Y" }}</p>
+    {% if task.is_overdue %}<span class="chip bad">Deadline passed · still in progress</span>{% elif task.completed %}<span class="chip">Completed {{ task.completed_at|date:"d M Y" }}</span>{% else %}<span class="chip">In progress</span>{% endif %}
+  </div>
+</section>
+<section class="card">
+  <h3>My point of view</h3>
+  {% if task.point_of_view %}<p>{{ task.point_of_view|linebreaksbr }}</p>{% else %}<p class="muted">Add your personal reason, approach or expectations using Edit task.</p>{% endif %}
+  <div class="stats">
+    <div class="stat"><small>Daily updates</small><strong>{{ updates|length }}</strong></div>
+    <div class="stat"><small>Total tracked time</small><strong>{{ total_seconds|floatformat:0 }} sec</strong></div>
+    <div class="stat"><small>Deadline</small><strong>{{ task.deadline|date:"d M" }}</strong></div>
+  </div>
+</section>
+{% if not task.completed %}
+<section class="card">
+  <h3>{% if active_session %}Timer running{% else %}Start today's learning timer{% endif %}</h3>
+  {% if active_session %}
+    <p><strong>{{ active_session.topic }}</strong> · Started {{ active_session.started_at|date:"H:i" }}</p>
+    <form method="post" action="{% url 'learning_session_stop' %}">{% csrf_token %}<button class="btn primary" type="submit">Stop timer</button></form>
+  {% else %}
+    <form method="post" action="{% url 'learning_session_start' %}">{% csrf_token %}
+      <input type="hidden" name="task" value="{{ task.pk }}">
+      <label for="timer-topic">What will you work on?</label>
+      <input class="input" id="timer-topic" name="topic" maxlength="180" placeholder="e.g. Configure an S3 bucket">
+      <button class="btn primary" type="submit">Start timer for this task</button>
+    </form>
+  {% endif %}
+</section>
+<section class="card">
+  <h3>Daily progress update</h3>
+  <p class="muted">Save one entry for each day. If you edit today's entry, it updates that date's record instead of creating duplicates.</p>
+  <form method="post" action="{% url 'task_daily_update' task.pk %}" class="form-card">{% csrf_token %}
+    <label for="update-date">Learning date</label><input class="input" type="date" id="update-date" name="update_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
+    <label for="progress-percent">Overall task progress (%)</label><input class="input" type="number" id="progress-percent" name="progress_percent" min="0" max="100" value="{% if updates %}{{ updates.0.progress_percent }}{% else %}0{% endif %}" required>
+    <label for="daily-view">My point of view / reflection today</label><textarea class="input" id="daily-view" name="point_of_view" rows="3" maxlength="10000" placeholder="What did you think about today's learning? What was easy or difficult?"></textarea>
+    <label for="what-learned">What did you learn today? *</label><textarea class="input" id="what-learned" name="what_learned" rows="4" maxlength="10000" required placeholder="Explain what you understood in your own words..."></textarea>
+    <label for="practical-work">What practical work did you complete?</label><textarea class="input" id="practical-work" name="practical_work" rows="3" maxlength="10000" placeholder="Commands, exercises, code, experiments or tasks completed..."></textarea>
+    <button class="btn primary" type="submit">Save today's update</button>
+  </form>
+</section>
+{% endif %}
+<section class="card">
+  <h3>Daily learning history</h3>
+  <p class="muted">Every saved day stays here so you can revisit it when your coordinator asks about your learning.</p>
+  {% for row in update_rows %}
+    <article class="item" id="day-{{ row.entry.update_date|date:'Y-m-d' }}">
+      <div class="grow">
+        <strong>{{ row.entry.update_date|date:"l, d M Y" }}</strong>
+        <small class="muted">{{ row.entry.progress_percent }}% overall progress · {{ row.seconds }} seconds tracked</small>
+        {% if row.entry.point_of_view %}<p><strong>My reflection:</strong><br>{{ row.entry.point_of_view|linebreaksbr }}</p>{% endif %}
+        <p><strong>What I learned:</strong><br>{{ row.entry.what_learned|linebreaksbr }}</p>
+        {% if row.entry.practical_work %}<p><strong>Practical work:</strong><br>{{ row.entry.practical_work|linebreaksbr }}</p>{% endif %}
+        {% for q in row.entry.coordinator_questions.all %}
+          <div class="msg"><strong>Coordinator asked:</strong> {{ q.question|linebreaksbr }}{% if q.answer %}<p><strong>My answer:</strong> {{ q.answer|linebreaksbr }}</p>{% else %}<form method="post" action="{% url 'coordinator_question_answer' q.pk %}">{% csrf_token %}<textarea class="input" name="answer" rows="2" required placeholder="Reply about this day's learning..."></textarea><button class="btn sm primary" type="submit">Reply</button></form>{% endif %}</div>
+        {% endfor %}
+      </div>
+    </article>
+  {% empty %}<p class="muted">No daily updates yet. Start with today's learning update.</p>{% endfor %}
+</section>
+{% if not task.completed %}
+<section class="card">
+  <h3>Finish this task</h3>
+  <p class="muted">Only mark this complete when you have reached your learning goal. Your daily history will remain available.</p>
+  <form method="post" action="{% url 'task_mark_complete' task.pk %}">{% csrf_token %}<button class="btn primary" type="submit">Mark task complete</button></form>
+</section>
+{% else %}
+<section class="card"><h3>Task completed</h3><p>Your daily learning history is preserved.</p><form method="post" action="{% url 'task_reopen' task.pk %}">{% csrf_token %}<button class="btn" type="submit">Reopen task</button></form></section>
+{% endif %}
+{% endblock %}
