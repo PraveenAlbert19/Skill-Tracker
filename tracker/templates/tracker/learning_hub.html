@@ -16,6 +16,12 @@
 </div><span class="chip">{{ q.get_status_display }}</span></div>{% empty %}<p class="muted">No questions from your coordinator yet.</p>{% endfor %}
 </section>
 <section class="card"><h3>Recent learning sessions</h3>
-{% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong><small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_label }}{% else %} · In progress{% endif %}</small></div>{% if s.ended_at %}<span class="chip">{{ s.duration_label }}</span>{% endif %}</div>{% empty %}<p class="muted">Your completed sessions will appear here.</p>{% endfor %}
+{% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong><small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_label }}{% else %} · In progress{% endif %}</small>
+{% if s.ended_at %}
+<form method="post" action="{% url 'learning_session_update' s.pk %}" class="journal-entry">{% csrf_token %}
+<label for="learned-{{ s.pk }}">What did you learn?</label><textarea class="input" id="learned-{{ s.pk }}" name="what_learned" rows="2" maxlength="10000" placeholder="Summarise what you understood...">{{ s.what_learned }}</textarea>
+<label for="practical-{{ s.pk }}">What practical work did you complete?</label><textarea class="input" id="practical-{{ s.pk }}" name="practical_work" rows="2" maxlength="10000" placeholder="Describe the exercise, code, or task you completed...">{{ s.practical_work }}</textarea>
+<button class="btn primary" type="submit">Save journal entry</button></form>
+{% endif %}</div>{% if s.ended_at %}<span class="chip">{{ s.duration_label }}</span>{% endif %}</div>{% empty %}<p class="muted">Your completed sessions will appear here.</p>{% endfor %}
 </section>
 {% endblock %}
