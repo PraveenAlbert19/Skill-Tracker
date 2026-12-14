@@ -813,3 +813,45 @@ body.auth .auth-art .auth-description { margin-top:1.15rem; }
  .quest-action{font-size:.58rem}
 }
 @media(prefers-reduced-motion:reduce){.quest-stop{transition:none}.quest-stop:hover{transform:none}}
+
+
+/* Learning roadmap: playful level journey, retaining existing JosTEL palette */
+.roadmap-welcome{position:relative;overflow:hidden;margin:0 0 1.2rem;padding:1.45rem 1.6rem;border:1px solid rgba(143,176,255,.25);border-radius:22px;background:radial-gradient(circle at 85% 15%,rgba(255,197,61,.18),transparent 26%),radial-gradient(circle at 5% 100%,rgba(34,211,238,.16),transparent 35%),linear-gradient(125deg,#1d3472,#352b78 58%,#1b2858);box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.roadmap-kicker{font-size:.68rem;font-weight:900;letter-spacing:.15em;color:#ffcf75}
+.roadmap-welcome h2{margin:.3rem 0 .35rem;font-size:clamp(1.3rem,2.6vw,1.8rem);color:#fff}
+.roadmap-welcome p{margin:0;color:#d0dafb}
+.roadmap-welcome-spark{position:absolute;right:7%;top:12%;font-size:3.2rem;color:#ffe18b;text-shadow:0 0 22px rgba(255,225,139,.5)}
+.roadmap-legend{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1rem;color:#d8e1ff;font-size:.72rem}
+.roadmap-legend span{display:flex;align-items:center;gap:.35rem}
+.legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legend-done{background:#35d99c}.legend-next{background:#ffb64d}.legend-ready{background:#7187e9}
+.roadmap-world{position:relative;overflow:hidden;padding:1.25rem 1.35rem 1rem;border-color:rgba(143,176,255,.22);background:radial-gradient(circle at 100% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 35%),linear-gradient(145deg,#17254e,#101a38)}
+.roadmap-world-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.roadmap-world-label{font-size:.65rem;font-weight:900;letter-spacing:.13em;color:#9fb4ff}
+.roadmap-world-head h3{margin:.25rem 0 .2rem;font-size:1.12rem}
+.roadmap-world-head h3 a{color:#a9c1ff}
+.roadmap-world-score{display:flex;flex-direction:column;align-items:flex-end}
+.roadmap-world-score strong{font-size:1.2rem;color:#fff}
+.roadmap-world-score small{font-size:.65rem;color:#aebce5}
+.roadmap-world-bar{height:9px;margin:.6rem 0 1.25rem;border-radius:20px;background:rgba(4,12,38,.55);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+.roadmap-world-bar span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#22d3ee,#5478ff,#a16bff);box-shadow:0 0 12px rgba(84,120,255,.3)}
+.roadmap-world .timeline{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem;margin:0;padding:0;list-style:none}
+.roadmap-world .timeline:before{display:none}
+.roadmap-world .timeline .node{position:relative;display:flex;align-items:center;gap:.7rem;min-height:76px;margin:0;padding:.7rem .8rem;border:1px solid rgba(143,176,255,.17);border-radius:15px;background:rgba(7,14,36,.42);transition:transform .18s,border-color .18s,background .18s}
+.roadmap-world .timeline .node:hover{transform:translateY(-2px);border-color:rgba(143,176,255,.45);background:rgba(27,42,88,.75)}
+.roadmap-world .timeline .node form{flex:0 0 42px;margin:0}
+.roadmap-world .timeline .node .check.dot{width:40px;height:40px;border:3px solid #8295ed;background:linear-gradient(145deg,#6c80f0,#4d58c8);color:#fff;font-size:.9rem;box-shadow:0 4px 0 #303b8c,0 6px 10px rgba(0,0,0,.2)}
+.roadmap-world .timeline .node.done{border-color:rgba(47,211,138,.28);background:rgba(24,102,83,.13)}
+.roadmap-world .timeline .node.done .check.dot{border-color:#a5ffda;background:linear-gradient(145deg,#54e4ad,#12a879);color:#073b2d;box-shadow:0 4px 0 #087453,0 6px 10px rgba(0,0,0,.2)}
+.roadmap-world .timeline .node>div{min-width:0}
+.roadmap-world .timeline .node strong{display:block;color:#e5ebff;font-size:.84rem;line-height:1.35}
+.roadmap-world .timeline .node small{margin-top:.2rem;font-size:.7rem;line-height:1.4;color:#9eadd6}
+.roadmap-world-footer{margin-top:1rem;padding:.65rem .85rem;border-radius:12px;background:rgba(7,14,36,.35);color:#c5d2ff;font-size:.75rem;text-align:center}
+@media(max-width:650px){
+ .roadmap-welcome{padding:1.15rem}
+ .roadmap-welcome-spark{right:5%;top:8%;font-size:2.2rem}
+ .roadmap-world{padding:1rem}
+ .roadmap-world .timeline{grid-template-columns:1fr}
+ .roadmap-world-head h3{font-size:1rem}
+}
+@media(prefers-reduced-motion:reduce){.roadmap-world .timeline .node{transition:none}}
