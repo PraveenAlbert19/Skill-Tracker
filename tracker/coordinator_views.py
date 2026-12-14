@@ -120,6 +120,11 @@ def ask_learner_question(request, learner_id):
     if not question_text:
         messages.error(request, 'Write a question before sending.')
     else:
-        CoordinatorQuestion.objects.create(coordinator=request.user, learner=learner, question=question_text)
+        update_id = request.POST.get('daily_update')
+        daily_update = get_object_or_404(DailyTaskUpdate, pk=update_id, user=learner) if update_id else None
+        CoordinatorQuestion.objects.create(
+            coordinator=request.user, learner=learner, question=question_text,
+            daily_update=daily_update,
+        )
         messages.success(request, f'Question sent to {learner.username}.')
     return redirect('coordinator:learner_detail', learner_id=learner.pk)
