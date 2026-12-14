@@ -378,17 +378,6 @@ def task_reopen(request, pk):
     messages.success(request, 'Task reopened. You can continue adding daily updates.')
     return redirect('task_detail', pk=task.pk)
 
-@login_required
-@require_POST
-def task_toggle(request, pk):
-    task = get_object_or_404(Task, pk=pk, user=request.user)
-    task.completed = not task.completed
-    task.completed_at = timezone.now() if task.completed else None
-    task.save(update_fields=['completed', 'completed_at'])
-    log(request.user, f'{"Completed" if task.completed else "Reopened"} task: {task}')
-    return redirect(request.POST.get('next') or 'tasks')
-
-
 # ---------------------------------------------------------------------------
 # Courses, roadmap and practical labs
 # ---------------------------------------------------------------------------
