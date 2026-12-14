@@ -301,6 +301,7 @@ class TaskDelete(RemoveView):
 def task_detail(request, pk):
     task = get_object_or_404(Task.objects.select_related('skill'), pk=pk, user=request.user)
     updates = task.daily_updates.all()
+    today_update = task.daily_updates.filter(update_date=timezone.localdate()).first()
     update_rows = []
     def format_duration(seconds):
         hours, remainder = divmod(seconds, 3600)
@@ -315,7 +316,7 @@ def task_detail(request, pk):
     active_session = LearningSession.objects.filter(user=request.user, task=task, ended_at__isnull=True).first()
     total_seconds = sum(task.learning_sessions.filter(ended_at__isnull=False).values_list('duration_seconds', flat=True))
     return render(request, 'tracker/task_detail.html', {
-        'task': task, 'updates': updates, 'update_rows': update_rows, 'active_session': active_session,
+        'task': task, 'updates': updates, 'today_update': today_update, 'update_rows': update_rows, 'active_session': active_session,
         'total_time': format_duration(total_seconds), 'today': timezone.localdate(),
     })
 
