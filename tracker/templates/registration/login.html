@@ -10,9 +10,26 @@
     </select>
   </label>
   <label>Username{{ form.username }}</label>
-  <label>Password{{ form.password }}</label>
+  <label>Password
+    <span class="password-field">{{ form.password }}<button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+  </label>
   <input type="hidden" name="next" value="{{ next }}">
   <button class="btn primary block">Log in</button>
   <p class="muted">New here? <a href="{% url 'register' %}">Create an account</a></p>
 </form>
+<script>
+(function(){
+  document.querySelectorAll('[data-password-toggle]').forEach(function(button){
+    button.addEventListener('click',function(){
+      var input=button.parentElement.querySelector('input');
+      if(!input)return;
+      var reveal=input.type==='password';
+      input.type=reveal?'text':'password';
+      button.setAttribute('aria-label',reveal?'Hide password':'Show password');
+      button.setAttribute('aria-pressed',String(reveal));
+      button.classList.toggle('is-visible',reveal);
+    });
+  });
+})();
+</script>
 {% endblock %}
