@@ -7,7 +7,7 @@
 <p><strong>{{ active_session.topic }}</strong></p><p class="muted">Started {{ active_session.started_at|date:"d M Y, H:i" }}. Keep this page open while you study, then stop the session when you finish.</p>
 <form method="post" action="{% url 'learning_session_stop' %}">{% csrf_token %}<button class="btn primary" type="submit">Stop learning session</button></form>
 {% else %}
-<form method="post" action="{% url 'learning_session_start' %}">{% csrf_token %}<label for="topic">What topic are you studying?</label><input class="input" id="topic" name="topic" maxlength="180" required placeholder="e.g. Python functions, SQL joins, OS process scheduling"><button class="btn primary" type="submit">Start learning session</button></form>
+<form method="post" action="{% url 'learning_session_start' %}">{% csrf_token %}<label for="task">Link this session to a learning task (optional)</label><select class="input" id="task" name="task"><option value="">Independent learning</option>{% for task in tasks %}<option value="{{ task.pk }}">{{ task.title }} · due {{ task.deadline|date:"d M Y" }}</option>{% endfor %}</select><label for="topic">What topic are you studying?</label><input class="input" id="topic" name="topic" maxlength="180" placeholder="e.g. Python functions, SQL joins, OS process scheduling"><button class="btn primary" type="submit">Start learning session</button></form>
 {% endif %}
 </section>
 <section class="card"><h3>Questions from your coordinator</h3>
@@ -16,7 +16,7 @@
 </div><span class="chip">{{ q.get_status_display }}</span></div>{% empty %}<p class="muted">No questions from your coordinator yet.</p>{% endfor %}
 </section>
 <section class="card"><h3>Recent learning sessions</h3>
-{% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong><small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_label }}{% else %} · In progress{% endif %}</small>
+{% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong>{% if s.task %}<small><a href="{% url 'task_detail' s.task.pk %}">{{ s.task.title }}</a></small>{% endif %}<small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_label }}{% else %} · In progress{% endif %}</small>
 {% if s.ended_at %}
 <form method="post" action="{% url 'learning_session_update' s.pk %}" class="journal-entry">{% csrf_token %}
 <label for="learned-{{ s.pk }}">What did you learn?</label><textarea class="input" id="learned-{{ s.pk }}" name="what_learned" rows="2" maxlength="10000" placeholder="Summarise what you understood...">{{ s.what_learned }}</textarea>
