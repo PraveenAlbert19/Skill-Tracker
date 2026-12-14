@@ -870,3 +870,35 @@ body.auth .auth-art .auth-description { margin-top:1.15rem; }
 .password-field .password-toggle.is-visible .eye-open{display:none}
 .password-field .password-toggle.is-visible .eye-closed{display:block}
 .password-field .password-toggle.is-visible{color:#8fb0ff}
+
+
+/* Practical lab detail: professional mission checkpoints */
+.lab-level-summary{display:flex;gap:.55rem;flex-wrap:wrap;margin:.9rem 0 1.1rem}
+.lab-level-summary span{padding:.35rem .7rem;border:1px solid rgba(143,176,255,.17);border-radius:9px;background:rgba(7,13,32,.42);font-size:.72rem;color:#aebce5}
+.lab-level-summary strong{color:#eaf0ff;font-size:.8rem}
+.lab-level-path{position:relative;display:grid;gap:.7rem;margin:1rem 0 1.1rem;padding:.15rem 0 .15rem 1.1rem;list-style:none}
+.lab-level-path:before{content:"";position:absolute;left:29px;top:28px;bottom:28px;width:3px;border-radius:8px;background:linear-gradient(to bottom,rgba(84,120,255,.55),rgba(143,176,255,.12))}
+.lab-level-path .lab-level{position:relative;z-index:1;display:flex;align-items:center;gap:.9rem;min-height:78px;margin:0;padding:.7rem .85rem;border:1px solid rgba(143,176,255,.17);border-radius:15px;background:linear-gradient(110deg,rgba(10,18,43,.94),rgba(20,31,66,.82));transition:border-color .18s,background .18s,transform .18s}
+.lab-level-path .lab-level:nth-child(even){margin-left:clamp(0px,4vw,42px)}
+.lab-level-path .lab-level:hover{border-color:rgba(143,176,255,.42);transform:translateY(-1px)}
+.lab-level-path .lab-level form{flex:0 0 42px;margin:0}
+.lab-level-path .lab-level .lab-level-node{position:relative;width:42px;height:42px;min-width:42px;border:3px solid #8295ed;background:linear-gradient(145deg,#647cf0,#4657c5);color:#fff;font-family:var(--font);font-size:.9rem;font-weight:800;box-shadow:0 3px 0 #303b8c,0 5px 10px rgba(0,0,0,.2)}
+.lab-level-path .lab-level .lab-level-node:hover{border-color:#c2ceff}
+.lab-level-path .lab-level.done{border-color:rgba(47,211,138,.25);background:linear-gradient(110deg,rgba(15,70,61,.36),rgba(17,34,62,.9))}
+.lab-level-path .lab-level.done .lab-level-node{border-color:#a5ffda;background:linear-gradient(145deg,#54e4ad,#12a879);color:#073b2d;box-shadow:0 3px 0 #087453,0 5px 10px rgba(0,0,0,.2)}
+.lab-level-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:.12rem}
+.lab-level-copy small{font-size:.61rem;font-weight:900;letter-spacing:.12em;color:#91a9ff}
+.lab-level-copy strong{font-size:.86rem;line-height:1.4;color:#e8edff;font-weight:700}
+.lab-level-copy em{font-size:.68rem;font-style:normal;color:#94a4ce}
+.lab-level.done .lab-level-copy em{color:#73dfb1}
+.lab-level-state{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:rgba(110,132,211,.12);color:#9fb0e6;font-size:.7rem;font-weight:900}
+.lab-level.done .lab-level-state{background:rgba(47,211,138,.12);color:#79e9b9;font-size:1rem}
+@media(max-width:620px){
+ .lab-level-path{padding-left:0}
+ .lab-level-path:before{left:20px}
+ .lab-level-path .lab-level,.lab-level-path .lab-level:nth-child(even){margin-left:0;padding:.65rem;gap:.65rem}
+ .lab-level-path .lab-level form{flex-basis:38px}
+ .lab-level-path .lab-level .lab-level-node{width:38px;height:38px;min-width:38px}
+ .lab-level-state{flex-basis:27px;width:27px;height:27px}
+}
+@media(prefers-reduced-motion:reduce){.lab-level-path .lab-level{transition:none}}
