@@ -594,3 +594,33 @@ a.card,a.card:hover,a.card *{text-decoration:none}
     animation: none !important;
   }
 }
+
+/* Login copy refinement: keep the existing two-column layout and palette,
+   while giving the brand message a tighter, deliberate typographic rhythm. */
+body.auth .auth-art { gap: .8rem; }
+body.auth .auth-art .auth-logo {
+  display:block;
+  width:min(100%, 300px);
+  height:auto;
+  object-fit:contain;
+  object-position:left center;
+  align-self:flex-start;
+  margin:0 0 .45rem;
+}
+body.auth .auth-art h2 {
+  margin:0;
+  max-width:22ch;
+  line-height:1.18;
+}
+body.auth .auth-art p {
+  margin:0;
+  max-width:42ch;
+  line-height:1.65;
+}
+body.auth .auth-art .tag { margin-top:.15rem; }
+body.auth .auth-art .auth-description { margin-top:1.15rem; }
+@media(max-width:900px) {
+  body.auth .auth-art { gap:.7rem; }
+  body.auth .auth-art .auth-logo { width:min(72vw, 250px); }
+  body.auth .auth-art .auth-description { margin-top:.65rem; }
+}
