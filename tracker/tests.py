@@ -183,6 +183,37 @@ class LearningTests(Base):
             self.assertEqual(self.client.get(reverse(name)).status_code, 302)
 
 
+
+class LearningJournalEntryTests(Base):
+    def test_completed_session_can_save_learning_and_practical_notes(self):
+        from .models import LearningSession
+        session = LearningSession.objects.create(
+            user=self.u, topic='Django forms',
+            started_at=timezone.now() - timedelta(minutes=25),
+            ended_at=timezone.now(), duration_seconds=1500,
+        )
+        response = self.client.post(reverse('learning_session_update', args=[session.pk]), {
+            'what_learned': 'How ModelForms validate submitted data.',
+            'practical_work': 'Built and tested a registration form.',
+        })
+        self.assertRedirects(response, reverse('learning_hub'))
+        session.refresh_from_db()
+        self.assertEqual(session.what_learned, 'How ModelForms validate submitted data.')
+        self.assertEqual(session.practical_work, 'Built and tested a registration form.')
+
+    def test_cannot_edit_another_users_learning_session(self):
+        from .models import LearningSession
+        session = LearningSession.objects.create(
+            user=self.o, topic='Private topic', ended_at=timezone.now(),
+        )
+        response = self.client.post(reverse('learning_session_update', args=[session.pk]), {
+            'what_learned': 'Attempted edit',
+        })
+        self.assertEqual(response.status_code, 404)
+        session.refresh_from_db()
+        self.assertEqual(session.what_learned, '')
+
+
 class SkillCourseLinkTests(Base):
     def test_skill_form_with_course_links_and_enrolls_without_duplicates(self):
         from .models import Course, Enrollment
