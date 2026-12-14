@@ -2,13 +2,26 @@
 {% block heading %}Learning roadmap{% endblock %}
 {% block actions %}<a class="btn primary" href="{% url 'courses' %}">Browse courses</a>{% endblock %}
 {% block content %}
+<section class="roadmap-welcome">
+  <div class="roadmap-welcome-spark">✦</div>
+  <span class="roadmap-kicker">YOUR LEARNING ADVENTURE</span>
+  <h2>Every step unlocks a new skill!</h2>
+  <p>Follow your path, collect progress and celebrate every little win.</p>
+  <div class="roadmap-legend"><span><i class="legend-dot legend-done"></i> Completed</span><span><i class="legend-dot legend-next"></i> In progress</span><span><i class="legend-dot legend-ready"></i> To explore</span></div>
+</section>
 {% for row in rows %}
-<section class="card" style="--accent:{{ row.course.accent }}">
-  <div class="between"><h3><a href="{% url 'course_detail' row.course.slug %}">{{ row.course.title }}</a></h3><strong>{{ row.progress }}%</strong></div>
-  {% include 'tracker/_bar.html' with value=row.progress %}
+<section class="card roadmap-world" style="--accent:{{ row.course.accent }}">
+  <div class="roadmap-world-head">
+    <div><span class="roadmap-world-label">LEARNING WORLD {{ forloop.counter }}</span>
+      <h3><a href="{% url 'course_detail' row.course.slug %}">{{ row.course.title }}</a></h3>
+    </div>
+    <div class="roadmap-world-score"><strong>{{ row.progress }}%</strong><small>completed</small></div>
+  </div>
+  <div class="roadmap-world-bar"><span style="width:{{ row.progress }}%"></span></div>
   {% include 'tracker/_roadmap.html' with modules=row.modules %}
+  <div class="roadmap-world-footer">{% if row.progress == 100 %}🏆 World completed! Amazing work!{% elif row.progress > 0 %}✨ Nice progress. Your next milestone is waiting!{% else %}🚀 Ready to begin this adventure?{% endif %}</div>
 </section>
 {% empty %}
-<div class="card empty"><h2>Your roadmap is empty</h2><p>Enroll in a course to get an ordered path of modules and labs.</p><a class="btn primary" href="{% url 'courses' %}">Browse courses</a></div>
+<div class="card empty"><h2>Your roadmap is waiting!</h2><p>Choose a course and start your first learning adventure.</p><a class="btn primary" href="{% url 'courses' %}">Explore courses</a></div>
 {% endfor %}
 {% endblock %}
