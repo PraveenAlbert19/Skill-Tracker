@@ -1,6 +1,6 @@
-{% extends 'coordinator/base.html' %}{% block title %}Assigned learners{% endblock %}{% block heading %}Learners{% endblock %}
+{% extends 'coordinator/base.html' %}{% block title %}Learners{% endblock %}{% block heading %}Learners{% endblock %}
 {% block content %}
-<div class="coord-heading"><div><h2>Assigned learners</h2><p class="muted">Monitor learning progress across your assigned cohort.</p></div><span class="coord-count">{{ assigned_count }} learner{{ assigned_count|pluralize }}</span></div>
+<div class="coord-heading"><div><h2>Assigned learners</h2><p class="muted">Monitor learner learning progress.</p></div><span class="coord-count">{{ assigned_count }} learner{{ assigned_count|pluralize }}</span></div>
 {% if learners %}
 <div class="card coord-table-wrap"><div class="coord-table-scroll"><table class="coord-table"><thead><tr><th>Learner</th><th>Overall progress</th><th>Last active</th><th>Enrolled courses</th><th>Overdue tasks</th><th>Status</th></tr></thead><tbody>
 {% for learner in learners %}<tr><td><a class="coord-learner" href="{% url 'coordinator:learner_detail' learner.id %}">{{ learner.username }}</a></td>
@@ -9,5 +9,5 @@
 <td>{{ learner.courses|length }}</td><td>{{ learner.overdue }}</td>
 <td>{% if learner.at_risk %}<span class="coord-risk">At risk</span>{% else %}<span class="coord-ontrack">On track</span>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div></div>
-{% else %}<div class="card coord-empty"><div class="coord-empty-icon">◎</div><h3>No learners assigned yet</h3><p class="muted">Once learners are assigned to your coordinator account, their learning progress will appear here.</p></div>{% endif %}
+{% else %}<div class="card coord-empty"><div class="coord-empty-icon">◎</div><h3>No learner accounts yet</h3><p class="muted">Learner accounts will appear here once they register.</p></div>{% endif %}
 {% endblock %}
