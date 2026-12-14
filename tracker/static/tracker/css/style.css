@@ -624,3 +624,58 @@ body.auth .auth-art .auth-description { margin-top:1.15rem; }
   body.auth .auth-art .auth-logo { width:min(72vw, 250px); }
   body.auth .auth-art .auth-description { margin-top:.65rem; }
 }
+
+
+/* Friendly practical-lab learning experience.
+   Scoped to the lab detail page; keeps the existing JosTEL palette and layout. */
+.lab-friendly .friendly-hero{padding:1.5rem 1.6rem}
+.lab-friendly .friendly-eyebrow,.lab-friendly .friendly-step-label{
+  display:block;color:#9fb4ff;font-size:.72rem;font-weight:800;letter-spacing:.12em;
+  margin:.95rem 0 .35rem
+}
+.lab-friendly .friendly-hero h2{font-size:clamp(1.45rem,2.5vw,1.9rem);margin:.2rem 0 .45rem}
+.lab-friendly .friendly-intro{color:#b9c7ed;margin:0 0 1rem}
+.lab-friendly .friendly-progress{max-width:760px;padding:.9rem 1rem .25rem;border:1px solid rgba(143,176,255,.16);border-radius:14px;background:rgba(10,17,40,.42)}
+.lab-friendly .friendly-progress strong{font-size:.9rem}
+.lab-friendly .friendly-progress .bar{margin:.55rem 0 .45rem}
+.lab-friendly .friendly-section{padding:1.2rem 1.3rem}
+.lab-friendly .friendly-section h3{font-size:1.08rem;margin:.15rem 0 .65rem}
+.lab-friendly .friendly-section>p{line-height:1.7}
+.lab-friendly .friendly-prep{margin:.75rem 0 0;gap:1rem}
+.lab-friendly .friendly-prep>div{padding:.85rem 1rem;border:1px solid rgba(143,176,255,.14);border-radius:12px;background:rgba(10,17,40,.35)}
+.lab-friendly .friendly-prep strong,.lab-friendly .friendly-validation strong{display:block;margin-bottom:.35rem;color:#dce5ff}
+.lab-friendly .friendly-prep p,.lab-friendly .friendly-validation p{margin:0;line-height:1.65}
+.lab-friendly .friendly-section-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.lab-friendly .friendly-section-heading .friendly-step-label{margin-top:0}
+.lab-friendly .friendly-helper{margin:.2rem 0 .9rem;color:var(--muted);line-height:1.6}
+.lab-friendly .friendly-steps{gap:.65rem;margin:.85rem 0}
+.lab-friendly .friendly-steps li{
+  min-height:58px;padding:.8rem 1rem;gap:.9rem;border-radius:14px;
+  background:rgba(10,17,40,.38);align-items:center
+}
+.lab-friendly .friendly-steps li>span{line-height:1.6}
+.lab-friendly .friendly-steps .check{
+  width:34px;height:34px;min-width:34px;border-radius:12px;
+  border-color:#586ba8;background:rgba(61,107,255,.10);color:#dce5ff
+}
+.lab-friendly .friendly-steps li.done{border-color:rgba(47,211,138,.28);background:rgba(47,211,138,.055)}
+.lab-friendly .friendly-steps li.done .check{background:var(--g-green);border-color:transparent}
+.lab-friendly .friendly-steps li.done>span{text-decoration:none;color:#a9b8df}
+.lab-friendly .friendly-reset{margin-top:.8rem}
+.lab-friendly .friendly-validation{margin-top:.9rem;padding:.85rem 1rem;border-radius:12px;background:rgba(10,17,40,.38);border:1px solid rgba(143,176,255,.14)}
+.lab-friendly .friendly-details{padding:.95rem 1.2rem}
+.lab-friendly .friendly-details summary{cursor:pointer;list-style:none;font-weight:700;color:#dce5ff}
+.lab-friendly .friendly-details summary::-webkit-details-marker{display:none}
+.lab-friendly .friendly-details summary::after{content:"+";float:right;color:#9fb4ff;font-size:1.15rem;line-height:1}
+.lab-friendly .friendly-details[open] summary{margin-bottom:1rem}
+.lab-friendly .friendly-details[open] summary::after{content:"−"}
+.lab-friendly .friendly-error-grid{margin:0}
+.lab-friendly .friendly-error-grid .err-card{background:rgba(10,17,40,.38)}
+.lab-friendly .friendly-result{border-color:rgba(47,211,138,.2)}
+@media(max-width:600px){
+  .lab-friendly .friendly-hero,.lab-friendly .friendly-section{padding:1rem}
+  .lab-friendly .friendly-section-heading{align-items:flex-start;flex-direction:column}
+  .lab-friendly .friendly-prep{grid-template-columns:1fr}
+  .lab-friendly .friendly-steps li{align-items:flex-start;padding:.75rem}
+  .lab-friendly .friendly-steps .check{margin-top:.1rem}
+}
