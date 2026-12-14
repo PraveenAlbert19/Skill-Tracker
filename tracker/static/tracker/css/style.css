@@ -902,3 +902,20 @@ body.auth .auth-art .auth-description { margin-top:1.15rem; }
  .lab-level-state{flex-basis:27px;width:27px;height:27px}
 }
 @media(prefers-reduced-motion:reduce){.lab-level-path .lab-level{transition:none}}
+
+
+/* Alignment correction: keep every checkpoint on one shared vertical rail */
+.lab-level-path{padding-left:1.1rem!important}
+.lab-level-path:before{left:55px!important}
+.lab-level-path .lab-level,
+.lab-level-path .lab-level:nth-child(even){margin-left:0!important}
+.lab-level-path .lab-level{padding-left:.85rem!important}
+.lab-level-path .lab-level form{display:flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px}
+.lab-level-path .lab-level .lab-level-node{display:grid;place-items:center;margin:0;flex:0 0 42px}
+@media(max-width:620px){
+ .lab-level-path{padding-left:1.1rem!important}
+ .lab-level-path:before{left:48px!important}
+ .lab-level-path .lab-level,.lab-level-path .lab-level:nth-child(even){margin-left:0!important}
+ .lab-level-path .lab-level form{flex-basis:38px;width:38px}
+ .lab-level-path .lab-level .lab-level-node{flex-basis:38px}
+}
