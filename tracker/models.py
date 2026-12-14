@@ -77,6 +77,7 @@ class Task(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tasks')
     skill = models.ForeignKey(Skill, on_delete=models.SET_NULL, null=True, blank=True, related_name='tasks')
     title = models.CharField(max_length=150)
+    point_of_view = models.TextField(blank=True, help_text='Your personal approach, expectations or reason for learning this.')
     task_type = models.CharField(max_length=10, choices=TYPES, default='daily')
     deadline = models.DateField()
     completed = models.BooleanField(default=False)
@@ -299,6 +300,7 @@ class CoordinatorAssignment(models.Model):
 
 class LearningSession(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='learning_sessions')
+    task = models.ForeignKey('Task', null=True, blank=True, on_delete=models.SET_NULL, related_name='learning_sessions')
     topic = models.CharField(max_length=180)
     what_learned = models.TextField(blank=True)
     practical_work = models.TextField(blank=True)
@@ -339,3 +341,27 @@ class CoordinatorQuestion(models.Model):
     class Meta:
         ordering = ['-created_at']
 
+
+
+class DailyTaskUpdate(models.Model):
+    """One durable progress and reflection entry per task per calendar day."""
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='daily_updates')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='daily_task_updates')
+    update_date = models.DateField(default=timezone.localdate)
+    progress_percent = models.PositiveSmallIntegerField(
+        default=0, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
+    point_of_view = models.TextField(blank=True, help_text='Your thoughts, understanding or reflection for this day.')
+    what_learned = models.TextField()
+    practical_work = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-update_date', '-updated_at']
+        constraints = [
+            models.UniqueConstraint(fields=['task', 'update_date'], name='unique_daily_task_update'),
+        ]
+
+    def __str__(self):
+        return f'{self.task.title} — {self.update_date}'
