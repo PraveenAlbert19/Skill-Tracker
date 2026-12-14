@@ -16,7 +16,7 @@
   {% if task.point_of_view %}<p>{{ task.point_of_view|linebreaksbr }}</p>{% else %}<p class="muted">Add your personal reason, approach or expectations using Edit task.</p>{% endif %}
   <div class="stats">
     <div class="stat"><small>Daily updates</small><strong>{{ updates|length }}</strong></div>
-    <div class="stat"><small>Total tracked time</small><strong>{{ total_seconds|floatformat:0 }} sec</strong></div>
+    <div class="stat"><small>Total tracked time</small><strong>{{ total_time }}</strong></div>
     <div class="stat"><small>Deadline</small><strong>{{ task.deadline|date:"d M" }}</strong></div>
   </div>
 </section>
@@ -55,7 +55,7 @@
     <article class="item" id="day-{{ row.entry.update_date|date:'Y-m-d' }}">
       <div class="grow">
         <strong>{{ row.entry.update_date|date:"l, d M Y" }}</strong>
-        <small class="muted">{{ row.entry.progress_percent }}% overall progress · {{ row.seconds }} seconds tracked</small>
+        <small class="muted">{{ row.entry.progress_percent }}% overall progress · {{ row.time_label }} tracked</small>
         {% if row.entry.point_of_view %}<p><strong>My reflection:</strong><br>{{ row.entry.point_of_view|linebreaksbr }}</p>{% endif %}
         <p><strong>What I learned:</strong><br>{{ row.entry.what_learned|linebreaksbr }}</p>
         {% if row.entry.practical_work %}<p><strong>Practical work:</strong><br>{{ row.entry.practical_work|linebreaksbr }}</p>{% endif %}
