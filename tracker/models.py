@@ -300,6 +300,8 @@ class CoordinatorAssignment(models.Model):
 class LearningSession(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='learning_sessions')
     topic = models.CharField(max_length=180)
+    what_learned = models.TextField(blank=True)
+    practical_work = models.TextField(blank=True)
     started_at = models.DateTimeField(default=timezone.now)
     ended_at = models.DateTimeField(null=True, blank=True)
     duration_seconds = models.PositiveIntegerField(default=0)
