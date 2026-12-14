@@ -3,7 +3,10 @@
 <form method="post" class="card auth-card">{% csrf_token %}
   <h1>Join JosTEL Skill Track</h1>
   {% for f in form %}
-  <label>{{ f.label }}{{ f }}
+  <label>{{ f.label }}
+    {% if f.name == 'password1' or f.name == 'password2' %}
+      <span class="password-field">{{ f }}<button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+    {% else %}{{ f }}{% endif %}
     {% if f.help_text %}<small class="help">{{ f.help_text|safe }}</small>{% endif %}
     {% for e in f.errors %}<small class="err">{{ e }}</small>{% endfor %}</label>
   {% endfor %}
@@ -14,10 +17,22 @@
 (function(){
   var role=document.getElementById('id_account_type');
   var code=document.getElementById('id_coordinator_code');
-  if(!role||!code)return;
-  var label=code.closest('label');
-  function update(){if(label)label.hidden=role.value!=='coordinator';}
-  role.addEventListener('change',update);update();
+  if(role&&code){
+    var label=code.closest('label');
+    function update(){if(label)label.hidden=role.value!=='coordinator';}
+    role.addEventListener('change',update);update();
+  }
+  document.querySelectorAll('[data-password-toggle]').forEach(function(button){
+    button.addEventListener('click',function(){
+      var input=button.parentElement.querySelector('input');
+      if(!input)return;
+      var reveal=input.type==='password';
+      input.type=reveal?'text':'password';
+      button.setAttribute('aria-label',reveal?'Hide password':'Show password');
+      button.setAttribute('aria-pressed',String(reveal));
+      button.classList.toggle('is-visible',reveal);
+    });
+  });
 })();
 </script>
 {% endblock %}
