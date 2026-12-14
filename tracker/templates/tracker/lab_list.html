@@ -2,14 +2,29 @@
 {% block heading %}Practical labs{% endblock %}
 {% block actions %}<span class="chip ok mono">Completed {{ approved }} / {{ total }}</span>{% endblock %}
 {% block content %}
-<div class="pills"><a class="{% if not current %}on{% endif %}" href="{% url 'labs' %}">All</a>
+<div class="level-intro card">
+  <div><span class="level-kicker">YOUR LEARNING ADVENTURE</span><h2>Choose your next level</h2>
+    <p class="muted">Small challenges, one step at a time. Complete a lab to light up your path.</p></div>
+  <div class="level-total"><strong>{{ approved }} / {{ total }}</strong><span>levels complete</span></div>
+</div>
+<div class="pills"><a class="{% if not current %}on{% endif %}" href="{% url 'labs' %}">All levels</a>
 {% for t in tags %}<a class="{% if current == t %}on{% endif %}" href="?tag={{ t }}">{{ t }}</a>{% endfor %}</div>
-{% for r in rows %}
-<a class="card lab-card" href="{% url 'lab_detail' r.lab.code %}">
-  <div class="between"><div class="tags"><span class="code-chip">{{ r.lab.code }}</span><span class="chip">{{ r.lab.tag }}</span><span class="chip">{{ r.lab.difficulty }}</span><span class="chip mono">{{ r.lab.minutes }} mins</span></div>
-    <span class="chip {% if r.status == 'completed' %}ok{% endif %}">{% if r.status == 'completed' %}Completed{% elif r.status == 'in_progress' %}In progress{% else %}Not started{% endif %}</span></div>
-  <h3>{{ r.lab.title }}</h3><p class="muted">{{ r.lab.problem|truncatechars:170 }}</p>
-  <div class="between"><small>{{ r.done }} of {{ r.total }} steps</small><small>{{ r.lab.course.title }}</small></div>{% include 'tracker/_bar.html' with value=r.pct %}
-</a>
-{% empty %}<div class="card empty"><h2>No labs found</h2><p>Run <code>python manage.py seed_content</code> to load the built-in labs.</p></div>{% endfor %}
+{% if rows %}
+<div class="level-map">
+  <div class="level-map-line" aria-hidden="true"></div>
+  {% for r in rows %}
+  <a class="level-node-card {% if r.status == 'completed' %}level-done{% elif r.status == 'in_progress' %}level-active{% endif %}" href="{% url 'lab_detail' r.lab.code %}">
+    <span class="level-orb">{% if r.status == 'completed' %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</span>
+    <span class="level-info">
+      <span class="level-meta"><span>{{ r.lab.code }}</span><span>{{ r.lab.minutes }} min</span></span>
+      <strong>{{ r.lab.title }}</strong>
+      <span class="level-sub">{{ r.lab.tag }} · {{ r.lab.difficulty }}</span>
+      <span class="level-progress-copy">{% if r.status == 'completed' %}Level cleared!{% elif r.status == 'in_progress' %}{{ r.done }} of {{ r.total }} steps · Keep going{% else %}{{ r.total }} steps · Ready when you are{% endif %}</span>
+      <span class="level-mini-bar"><i style="width:{{ r.pct }}%"></i></span>
+    </span>
+    <span class="level-open">{% if r.status == 'completed' %}Replay{% elif r.status == 'in_progress' %}Continue{% else %}Start{% endif %} <span aria-hidden="true">→</span></span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}<div class="card empty"><h2>No levels found</h2><p>Run <code>python manage.py seed_content</code> to load the built-in labs.</p></div>{% endif %}
 {% endblock %}
