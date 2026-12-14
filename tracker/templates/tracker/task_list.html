@@ -1,6 +1,6 @@
-{% extends 'tracker/base.html' %}{% block title %}Planner{% endblock %}
-{% block heading %}Learning planner{% endblock %}
-{% block actions %}<a class="btn primary" href="{% url 'task_add' %}">Add task</a>{% endblock %}
+{% extends 'tracker/base.html' %}{% block title %}Learning tasks{% endblock %}
+{% block heading %}Learning tasks{% endblock %}
+{% block actions %}<a class="btn primary" href="{% url 'task_add' %}" >Create learning task</a>{% endblock %}
 {% block content %}
 <div class="pills">
   <a class="{% if view == 'pending' %}on{% endif %}" href="?view=pending&type={{ kind }}">Pending ({{ n_pending }})</a>
@@ -21,7 +21,7 @@
     <a class="btn sm" href="{% url 'task_edit' t.pk %}">Edit</a><a class="btn sm danger-o" href="{% url 'task_delete' t.pk %}">Delete</a>
   </div>
 {% empty %}
-  <div class="empty"><h2>{% if view == 'pending' %}Nothing pending{% else %}No tasks found{% endif %}</h2><p>Plan a daily or weekly task to keep moving.</p><a class="btn primary" href="{% url 'task_add' %}">Add task</a></div>
+  <div class="empty"><h2>{% if view == 'pending' %}Nothing pending{% else %}No tasks found{% endif %}</h2><p>Create a learning task, set its deadline and record your daily progress as you work towards it.</p><a class="btn primary" href="{% url 'task_add' %}" >Create learning task</a></div>
 {% endfor %}
 </div>
 {% endblock %}
