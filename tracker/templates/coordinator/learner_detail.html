@@ -38,6 +38,29 @@
   {% empty %}<p class="muted">No skills have been added yet.</p>{% endfor %}
 </section>
 <section class="card">
+  <h3>Learning tasks and daily updates</h3>
+  <p class="muted">Review each task's deadline, personal viewpoint and day-by-day learning record. You can ask a question about a specific day.</p>
+  {% for task in learning_tasks %}
+    <div class="coord-course">
+      <div class="between"><strong>{{ task.title }}</strong><span class="{% if task.completed %}coord-ontrack{% else %}coord-count{% endif %}">{% if task.completed %}Completed{% elif task.is_overdue %}Overdue{% else %}In progress{% endif %}</span></div>
+      <small class="muted">Deadline: {{ task.deadline|date:"d M Y" }} · {{ task.get_task_type_display }}</small>
+      {% if task.point_of_view %}<p><strong>Learner's point of view:</strong><br>{{ task.point_of_view|linebreaksbr }}</p>{% endif %}
+      {% for entry in task.daily_updates.all %}
+        <div class="coord-task" id="coord-day-{{ entry.pk }}">
+          <div><strong>{{ entry.update_date|date:"l, d M Y" }} · {{ entry.progress_percent }}% progress</strong>
+            <p><strong>What was learned:</strong><br>{{ entry.what_learned|linebreaksbr }}</p>
+            {% if entry.point_of_view %}<p><strong>Daily reflection:</strong><br>{{ entry.point_of_view|linebreaksbr }}</p>{% endif %}
+            {% if entry.practical_work %}<p><strong>Practical work:</strong><br>{{ entry.practical_work|linebreaksbr }}</p>{% endif %}
+            {% for q in entry.coordinator_questions.all %}<div class="msg"><strong>Your question:</strong> {{ q.question|linebreaksbr }}{% if q.answer %}<p><strong>Learner's answer:</strong> {{ q.answer|linebreaksbr }}</p>{% else %}<small class="muted">Awaiting learner response</small>{% endif %}</div>{% endfor %}
+            <form method="post" action="{% url 'coordinator:ask_question' learner.id %}">{% csrf_token %}<input type="hidden" name="daily_update" value="{{ entry.pk }}"><label>Ask about this day</label><textarea class="input" name="question" rows="2" maxlength="3000" required placeholder="Ask about this day's learning or practical work..."></textarea><button class="btn sm primary" type="submit">Send question</button></form>
+            <a class="muted" href="{% url 'task_detail' task.pk %}#day-{{ entry.update_date|date:'Y-m-d' }}">Open learner's day record</a>
+          </div>
+        </div>
+      {% empty %}<p class="muted">No daily updates have been submitted for this task yet.</p>{% endfor %}
+    </div>
+  {% empty %}<p class="muted">No learning tasks have been created yet.</p>{% endfor %}
+</section>
+<section class="card">
   <h3>Topics studied</h3><p class="muted">Topics and time are based on the learner's recorded learning sessions.</p>
   {% for session in learning_sessions %}<div class="coord-task"><div><strong>{{ session.topic }}</strong><small class="muted">{{ session.started_at|date:"d M Y · H:i" }}{% if session.ended_at %} · Session completed{% else %} · Currently learning{% endif %}</small>
 {% if session.what_learned %}<p><strong>What was learned:</strong> {{ session.what_learned|linebreaksbr }}</p>{% endif %}
