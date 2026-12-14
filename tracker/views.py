@@ -8,11 +8,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse_lazy
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .forms import GoalForm, RegisterForm, SkillForm, TaskForm
-from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion, CoordinatorAssignment)
+from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion, CoordinatorAssignment, DailyTaskUpdate)
 from .pdf import render_pdf
 from .permissions import coordinator_login_redirect, user_role
 
@@ -295,6 +296,82 @@ class TaskDelete(RemoveView):
     model, label, success_url = Task, 'task', reverse_lazy('tasks')
 
 
+
+@login_required
+def task_detail(request, pk):
+    task = get_object_or_404(Task.objects.select_related('skill'), pk=pk, user=request.user)
+    updates = task.daily_updates.all()
+    active_session = LearningSession.objects.filter(user=request.user, task=task, ended_at__isnull=True).first()
+    total_seconds = sum(task.learning_sessions.filter(ended_at__isnull=False).values_list('duration_seconds', flat=True))
+    return render(request, 'tracker/task_detail.html', {
+        'task': task, 'updates': updates, 'active_session': active_session,
+        'total_seconds': total_seconds, 'today': timezone.localdate(),
+    })
+
+
+@login_required
+@require_POST
+def task_daily_update(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    if task.completed:
+        messages.error(request, 'This task is already marked complete. Reopen it before adding another update.')
+        return redirect('task_detail', pk=task.pk)
+    raw_date = request.POST.get('update_date') or timezone.localdate().isoformat()
+    try:
+        update_date = timezone.datetime.strptime(raw_date, '%Y-%m-%d').date()
+    except (TypeError, ValueError):
+        messages.error(request, 'Choose a valid update date.')
+        return redirect('task_detail', pk=task.pk)
+    if update_date > timezone.localdate():
+        messages.error(request, 'You cannot submit a learning update for a future date.')
+        return redirect('task_detail', pk=task.pk)
+    learned = request.POST.get('what_learned', '').strip()
+    if not learned:
+        messages.error(request, 'Please describe what you learned today.')
+        return redirect('task_detail', pk=task.pk)
+    try:
+        progress = int(request.POST.get('progress_percent', 0))
+    except (TypeError, ValueError):
+        progress = -1
+    if not 0 <= progress <= 100:
+        messages.error(request, 'Progress must be between 0 and 100.')
+        return redirect('task_detail', pk=task.pk)
+    DailyTaskUpdate.objects.update_or_create(
+        task=task, update_date=update_date,
+        defaults={
+            'user': request.user, 'progress_percent': progress,
+            'point_of_view': request.POST.get('point_of_view', '').strip()[:10000],
+            'what_learned': learned[:10000],
+            'practical_work': request.POST.get('practical_work', '').strip()[:10000],
+        },
+    )
+    log(request.user, f'Updated learning task: {task.title} ({progress}% on {update_date})')
+    messages.success(request, 'Your daily learning update has been saved.')
+    return redirect('task_detail', pk=task.pk)
+
+
+@login_required
+@require_POST
+def task_mark_complete(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.completed = True
+    task.completed_at = timezone.now()
+    task.save(update_fields=['completed', 'completed_at'])
+    log(request.user, f'Completed learning task: {task.title}')
+    messages.success(request, 'Task marked complete. Your daily learning history is preserved.')
+    return redirect('task_detail', pk=task.pk)
+
+
+@login_required
+@require_POST
+def task_reopen(request, pk):
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    task.completed = False
+    task.completed_at = None
+    task.save(update_fields=['completed', 'completed_at'])
+    messages.success(request, 'Task reopened. You can continue adding daily updates.')
+    return redirect('task_detail', pk=task.pk)
+
 @login_required
 @require_POST
 def task_toggle(request, pk):
@@ -518,10 +595,11 @@ def course_pdf(request, slug):
 @login_required
 def learning_hub(request):
     active_session = LearningSession.objects.filter(user=request.user, ended_at__isnull=True).first()
-    sessions = LearningSession.objects.filter(user=request.user)[:20]
+    sessions = LearningSession.objects.filter(user=request.user).select_related('task')[:30]
+    tasks = Task.objects.filter(user=request.user, completed=False).order_by('deadline')
     questions = CoordinatorQuestion.objects.filter(learner=request.user).select_related('coordinator')[:30]
     return render(request, 'tracker/learning_hub.html', {
-        'active_session': active_session, 'sessions': sessions, 'questions': questions,
+        'active_session': active_session, 'sessions': sessions, 'questions': questions, 'tasks': tasks,
     })
 
 
@@ -531,13 +609,15 @@ def learning_session_start(request):
     if LearningSession.objects.filter(user=request.user, ended_at__isnull=True).exists():
         messages.warning(request, 'You already have an active learning session. Stop it before starting another.')
         return redirect('learning_hub')
-    topic = request.POST.get('topic', '').strip()
+    task_id = request.POST.get('task')
+    task = get_object_or_404(Task, pk=task_id, user=request.user, completed=False) if task_id else None
+    topic = (request.POST.get('topic', '').strip() or (task.title if task else ''))
     if not topic:
         messages.error(request, 'Enter the topic you are studying.')
         return redirect('learning_hub')
-    LearningSession.objects.create(user=request.user, topic=topic[:180])
+    LearningSession.objects.create(user=request.user, task=task, topic=topic[:180])
     log(request.user, f'Started learning session: {topic[:150]}')
-    return redirect('learning_hub')
+    return redirect('task_detail', pk=task.pk) if task else redirect('learning_hub')
 
 
 @login_required
