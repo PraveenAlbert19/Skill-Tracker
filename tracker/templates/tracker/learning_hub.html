@@ -11,7 +11,7 @@
 {% endif %}
 </section>
 <section class="card"><h3>Questions from your coordinator</h3>
-{% for q in questions %}<div class="item"><div><strong>{{ q.coordinator.username }} asked:</strong><p>{{ q.question|linebreaksbr }}</p><small class="muted">{{ q.created_at|date:"d M Y, H:i" }}</small>
+{% for q in questions %}<div class="item"><div><strong>{{ q.coordinator.username }} asked:</strong><p>{{ q.question|linebreaksbr }}</p>{% if q.daily_update %}<small><a href="{% url 'task_detail' q.daily_update.task.pk %}#day-{{ q.daily_update.update_date|date:'Y-m-d' }}">Open {{ q.daily_update.update_date|date:"d M Y" }} learning entry</a></small>{% endif %}<small class="muted">{{ q.created_at|date:"d M Y, H:i" }}</small>
 {% if q.status == 'answered' %}<div class="msg">Your answer: {{ q.answer|linebreaksbr }}</div>{% else %}<form method="post" action="{% url 'coordinator_question_answer' q.pk %}">{% csrf_token %}<textarea class="input" name="answer" rows="3" required placeholder="Write your answer..."></textarea><button class="btn primary" type="submit">Submit answer</button></form>{% endif %}
 </div><span class="chip">{{ q.get_status_display }}</span></div>{% empty %}<p class="muted">No questions from your coordinator yet.</p>{% endfor %}
 </section>
