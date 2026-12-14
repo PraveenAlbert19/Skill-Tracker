@@ -10,8 +10,8 @@
 <section class="hero">
   <div class="hero-text">
     <h2>Welcome back, {{ request.user.username }}.<br>You are {{ overall }}% of the way there.</h2>
-    <p>{{ counts.completed }} of {{ total }} skills completed &middot; {{ pending_tasks }} pending task{{ pending_tasks|pluralize }} &middot; {{ active_goals }} active goal{{ active_goals|pluralize }}</p>
-    <div class="row"><a class="btn light" href="{% url 'task_add' %}">Plan a task</a><a class="btn ghost" href="{% url 'progress' %}">View progress</a></div>
+    <p>{{ counts.completed }} of {{ total }} skills completed &middot; {{ pending_tasks }} open learning task{{ pending_tasks|pluralize }} &middot; {{ active_goals }} active goal{{ active_goals|pluralize }}</p>
+    <div class="row"><a class="btn light" href="{% url 'task_add' %}">Create learning task</a><a class="btn ghost" href="{% url 'progress' %}">View progress</a></div>
   </div>
   <div class="ring" data-p="{{ overall }}" style="--p:{{ overall }}"><div><strong data-count="{{ overall }}" data-suffix="%">{{ overall }}%</strong><span>overall</span></div></div>
 </section>
