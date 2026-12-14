@@ -301,10 +301,16 @@ class TaskDelete(RemoveView):
 def task_detail(request, pk):
     task = get_object_or_404(Task.objects.select_related('skill'), pk=pk, user=request.user)
     updates = task.daily_updates.all()
+    update_rows = []
+    for entry in updates:
+        seconds = sum(LearningSession.objects.filter(
+            user=request.user, task=task, ended_at__isnull=False, started_at__date=entry.update_date
+        ).values_list('duration_seconds', flat=True))
+        update_rows.append({'entry': entry, 'seconds': seconds})
     active_session = LearningSession.objects.filter(user=request.user, task=task, ended_at__isnull=True).first()
     total_seconds = sum(task.learning_sessions.filter(ended_at__isnull=False).values_list('duration_seconds', flat=True))
     return render(request, 'tracker/task_detail.html', {
-        'task': task, 'updates': updates, 'active_session': active_session,
+        'task': task, 'updates': updates, 'update_rows': update_rows, 'active_session': active_session,
         'total_seconds': total_seconds, 'today': timezone.localdate(),
     })
 
@@ -640,7 +646,7 @@ def learning_session_stop(request):
     session.duration_seconds = max(0, int((ended - session.started_at).total_seconds()))
     session.save(update_fields=['ended_at', 'duration_seconds'])
     log(request.user, f'Finished learning: {session.topic} ({session.duration_seconds // 60} min)')
-    return redirect('learning_hub')
+    return redirect('task_detail', pk=session.task_id) if session.task_id else redirect('learning_hub')
 
 
 @login_required
