@@ -80,8 +80,8 @@ class GoalForm(ScopedForm):
 class TaskForm(ScopedForm):
     class Meta:
         model = Task
-        fields = ['title', 'skill', 'task_type', 'deadline']
-        widgets = {'deadline': DATE}
+        fields = ['title', 'skill', 'task_type', 'deadline', 'point_of_view']
+        widgets = {'deadline': DATE, 'point_of_view': forms.Textarea(attrs={'rows': 4})}
 
     def clean_deadline(self):
         d = self.cleaned_data['deadline']
