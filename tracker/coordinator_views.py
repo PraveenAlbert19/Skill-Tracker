@@ -114,7 +114,7 @@ def permission_denied(request, exception=None):
 @require_POST
 @coordinator_required
 def ask_learner_question(request, learner_id):
-    learner = _assigned_learner(request.user, learner_id)
+    learner = _visible_learner(learner_id)
     question_text = request.POST.get('question', '').strip()
     if not question_text:
         messages.error(request, 'Write a question before sending.')
