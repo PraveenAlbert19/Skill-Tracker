@@ -5,7 +5,7 @@ from django.views.decorators.http import require_GET, require_POST
 from django.contrib import messages
 
 from .analytics import course_progress_for_user, learner_rows, skill_progress_values
-from .models import Profile, Enrollment, LabProgress, LearningSession, ModuleProgress, Skill, CoordinatorQuestion
+from .models import Profile, Enrollment, LabProgress, LearningSession, ModuleProgress, Skill, CoordinatorQuestion, Task, DailyTaskUpdate
 from .permissions import coordinator_required, user_role
 
 
@@ -77,8 +77,9 @@ def learner_detail(request, learner_id):
             'labs': labs,
         })
 
-    session_qs = LearningSession.objects.filter(user=learner)
+    session_qs = LearningSession.objects.filter(user=learner).select_related('task')
     sessions = list(session_qs[:30])
+    learning_tasks = Task.objects.filter(user=learner).prefetch_related('daily_updates__coordinator_questions').order_by('deadline')
     total_study_seconds = sum(
         session.duration_seconds for session in LearningSession.objects.filter(
             user=learner, ended_at__isnull=False
@@ -97,7 +98,7 @@ def learner_detail(request, learner_id):
         'completed_skills': completed_skills, 'module_done_count': module_done_count,
         'module_total': module_total, 'lab_step_done_count': lab_step_done_count,
         'lab_step_total': lab_step_total, 'study_time': study_time,
-        'learning_sessions': sessions, 'questions': questions,
+        'learning_sessions': sessions, 'questions': questions, 'learning_tasks': learning_tasks,
     })
 
 
