@@ -4,6 +4,7 @@ Local development uses SQLite unless DB_HOST is configured.
 Production uses Supabase PostgreSQL through environment variables.
 """
 import os
+import logging
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -100,3 +101,28 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# Send Django request exceptions (including full tracebacks) to Render runtime logs.
+# Keep DEBUG disabled in production; this logs server-side details without exposing them to visitors.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}
