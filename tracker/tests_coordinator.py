@@ -34,12 +34,27 @@ class CoordinatorAccessTests(TestCase):
         CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
         self.assertContains(self.client.get(url), 'learner_a')
 
-    def test_detail_is_assignment_scoped(self):
+    def test_coordinator_can_view_learner_without_manual_assignment(self):
         self.client.login(username='coord_a', password='CoordPass123!')
         url = reverse('coordinator:learner_detail', args=[self.learner.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertContains(self.client.get(reverse('coordinator:overview')), 'learner_a')
+
+    def test_coordinator_cannot_view_another_coordinator_account_as_learner(self):
+        self.client.login(username='coord_a', password='CoordPass123!')
+        url = reverse('coordinator:learner_detail', args=[self.other_coordinator.pk])
         self.assertEqual(self.client.get(url).status_code, 404)
-        CoordinatorAssignment.objects.create(coordinator=self.other_coordinator, learner=self.learner)
-        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_coordinator_can_send_question_without_assignment(self):
+        from .models import CoordinatorQuestion
+        self.client.login(username='coord_a', password='CoordPass123!')
+        url = reverse('coordinator:ask_question', args=[self.learner.pk])
+        response = self.client.post(url, {'question': 'What did you practise today?'})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(CoordinatorQuestion.objects.filter(
+            coordinator=self.coordinator, learner=self.learner,
+            question='What did you practise today?'
+        ).exists())
 
     def test_coordinator_write_requests_are_rejected(self):
         CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
