@@ -1,22 +1,5 @@
 {% extends 'coordinator/base.html' %}
-{% block title %}{{ learner.username }} learning progress<section class="card">
-  <h3>Questions and feedback</h3>
-  <form method="post" action="{% url 'coordinator:ask_question' learner.id %}">
-    {% csrf_token %}
-    <label for="coordinator-question">Ask the learner a question</label>
-    <textarea class="input" id="coordinator-question" name="question" rows="3" maxlength="3000" required placeholder="Write a question about the learner's progress..."></textarea>
-    <button class="btn primary" type="submit">Send question</button>
-  </form>
-  <div class="coord-line">
-    {% for q in questions %}
-      <div class="coord-task"><div><strong>Coordinator question</strong><p>{{ q.question|linebreaksbr }}</p><small class="muted">{{ q.created_at|date:"d M Y · H:i" }}</small>
-      {% if q.status == 'answered' %}<p><strong>Learner's answer</strong><br>{{ q.answer|linebreaksbr }}</p><small class="muted">Answered {{ q.answered_at|date:"d M Y · H:i" }}</small>{% else %}<span class="coord-count">Awaiting learner response</span>{% endif %}
-      </div></div>
-    {% empty %}<p class="muted">No questions have been sent yet.</p>{% endfor %}
-  </div>
-</section>
-{% endblock %}
-{% block heading %}Learning progress{% endblock %}
+{% block title %}{{ learner.username }} learning progress{% block heading %}Learning progress{% endblock %}
 {% block content %}
 <a class="coord-back" href="{% url 'coordinator:overview' %}">← Back to learners</a>
 <section class="hero coord-hero">
@@ -57,5 +40,21 @@
   <h3>Topics studied</h3><p class="muted">Topics and time are based on the learner's recorded learning sessions.</p>
   {% for session in learning_sessions %}<div class="coord-task"><div><strong>{{ session.topic }}</strong><small class="muted">{{ session.started_at|date:"d M Y · H:i" }}{% if session.ended_at %} · Session completed{% else %} · Currently learning{% endif %}</small></div>{% if session.ended_at %}<span class="coord-count">{{ session.duration_label }}</span>{% else %}<span class="coord-ontrack">Active</span>{% endif %}</div>
   {% empty %}<p class="muted">No learning topics recorded yet.</p>{% endfor %}
+</section>
+<section class="card">
+  <h3>Questions and feedback</h3>
+  <form method="post" action="{% url 'coordinator:ask_question' learner.id %}">
+    {% csrf_token %}
+    <label for="coordinator-question">Ask the learner a question</label>
+    <textarea class="input" id="coordinator-question" name="question" rows="3" maxlength="3000" required placeholder="Write a question about the learner's progress..."></textarea>
+    <button class="btn primary" type="submit">Send question</button>
+  </form>
+  <div class="coord-line">
+    {% for q in questions %}
+      <div class="coord-task"><div><strong>Coordinator question</strong><p>{{ q.question|linebreaksbr }}</p><small class="muted">{{ q.created_at|date:"d M Y · H:i" }}</small>
+      {% if q.status == 'answered' %}<p><strong>Learner's answer</strong><br>{{ q.answer|linebreaksbr }}</p><small class="muted">Answered {{ q.answered_at|date:"d M Y · H:i" }}</small>{% else %}<span class="coord-count">Awaiting learner response</span>{% endif %}
+      </div></div>
+    {% empty %}<p class="muted">No questions have been sent yet.</p>{% endfor %}
+  </div>
 </section>
 {% endblock %}
