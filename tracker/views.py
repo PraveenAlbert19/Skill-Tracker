@@ -302,16 +302,21 @@ def task_detail(request, pk):
     task = get_object_or_404(Task.objects.select_related('skill'), pk=pk, user=request.user)
     updates = task.daily_updates.all()
     update_rows = []
+    def format_duration(seconds):
+        hours, remainder = divmod(seconds, 3600)
+        minutes = remainder // 60
+        return f'{hours}h {minutes}m' if hours else f'{minutes}m'
+
     for entry in updates:
         seconds = sum(LearningSession.objects.filter(
             user=request.user, task=task, ended_at__isnull=False, started_at__date=entry.update_date
         ).values_list('duration_seconds', flat=True))
-        update_rows.append({'entry': entry, 'seconds': seconds})
+        update_rows.append({'entry': entry, 'time_label': format_duration(seconds)})
     active_session = LearningSession.objects.filter(user=request.user, task=task, ended_at__isnull=True).first()
     total_seconds = sum(task.learning_sessions.filter(ended_at__isnull=False).values_list('duration_seconds', flat=True))
     return render(request, 'tracker/task_detail.html', {
         'task': task, 'updates': updates, 'update_rows': update_rows, 'active_session': active_session,
-        'total_seconds': total_seconds, 'today': timezone.localdate(),
+        'total_time': format_duration(total_seconds), 'today': timezone.localdate(),
     })
 
 
