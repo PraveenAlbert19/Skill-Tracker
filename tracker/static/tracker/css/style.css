@@ -857,11 +857,16 @@ body.auth .auth-art .auth-description { margin-top:1.15rem; }
 @media(prefers-reduced-motion:reduce){.roadmap-world .timeline .node{transition:none}}
 
 
-/* Accessible show/hide password control on authentication forms */
+
+/* Stable password visibility toggle */
 .password-field{position:relative;display:block;margin-top:.35rem}
-.password-field input{display:block;width:100%;margin:0;padding-right:3.2rem}
-.password-toggle{position:absolute;right:.55rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:9px;background:transparent;color:#9eadd6;cursor:pointer}
-.password-toggle:hover{background:rgba(143,176,255,.12);color:#fff}
-.password-toggle:focus-visible{outline:2px solid #8fb0ff;outline-offset:1px}
-.password-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.password-toggle.is-visible{color:#8fb0ff}
+.password-field input{display:block;width:100%;margin:0;padding-right:3.25rem}
+.password-field .password-toggle{appearance:none;-webkit-appearance:none;position:absolute;z-index:2;right:.45rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;min-width:36px;margin:0;padding:0;border:0;border-radius:9px;background:transparent;color:#9eadd6;box-shadow:none;font:inherit;line-height:1;cursor:pointer}
+.password-field .password-toggle:hover{background:rgba(143,176,255,.12);color:#fff}
+.password-field .password-toggle:focus{outline:none;box-shadow:none}
+.password-field .password-toggle:focus-visible{outline:2px solid #8fb0ff;outline-offset:1px}
+.password-field .password-toggle svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.password-field .password-toggle .eye-closed{display:none}
+.password-field .password-toggle.is-visible .eye-open{display:none}
+.password-field .password-toggle.is-visible .eye-closed{display:block}
+.password-field .password-toggle.is-visible{color:#8fb0ff}
