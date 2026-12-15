@@ -102,8 +102,8 @@ def _send_coordinator_otp(request, pending):
         send_mail(
             subject='Your SkillTrack coordinator verification code',
             message=(
-                f'Hello {pending["username"]},\\n\\n'
-                f'Your SkillTrack coordinator verification code is {code}.\\n'
+                f'Hello {pending["username"]},\n\n'
+                f'Your SkillTrack coordinator verification code is {code}.\n'
                 'This code expires in 5 minutes and can be used only once. '
                 'If you did not request this, you can ignore this email.'
             ),
