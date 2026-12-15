@@ -1,4 +1,7 @@
+import hmac
+
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -90,6 +93,7 @@ class TaskForm(ScopedForm):
 
 class RegisterForm(UserCreationForm):
     email = forms.EmailField(required=True)
+    coordinator_access_code = forms.CharField(required=False, label='Coordinator access code', widget=forms.PasswordInput(attrs={'autocomplete': 'off'}))
     account_type = forms.ChoiceField(
         choices=[(Profile.ROLE_LEARNER, 'Learner'), (Profile.ROLE_COORDINATOR, 'Coordinator')],
         initial=Profile.ROLE_LEARNER,
@@ -107,6 +111,17 @@ class RegisterForm(UserCreationForm):
 
     def clean_account_type(self):
         return self.cleaned_data.get('account_type') or Profile.ROLE_LEARNER
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('account_type') == Profile.ROLE_COORDINATOR:
+            expected = getattr(settings, 'COORDINATOR_ACCESS_CODE', '')
+            supplied = cleaned.get('coordinator_access_code', '').strip()
+            if not expected:
+                self.add_error('coordinator_access_code', 'Coordinator registration is currently unavailable. Contact the administrator.')
+            elif not supplied or not hmac.compare_digest(supplied, expected):
+                self.add_error('coordinator_access_code', 'The coordinator access code is incorrect.')
+        return cleaned
 
     def clean_email(self):
         # One verified email address may be shared by multiple username-based accounts.
