@@ -61,7 +61,7 @@ class CoordinatorEmailOTPTests(TestCase):
         self.assertFalse(User.objects.filter(username='newcoordinator').exists())
 
         import re
-        code = re.search(r'\\b(\\d{6})\\b', mail.outbox[0].body).group(1)
+        code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
         response = self.client.post(reverse('register'), {
             'action': 'verify_code',
             'verification_code': code,
