@@ -94,7 +94,7 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 INACTIVE_DAYS = 7
 # Shared secret required for coordinator registration and coordinator login.
-JOSTEL_COORDINATOR_SECRET = os.getenv("JOSTEL_COORDINATOR_SECRET", "")
+JOSTEL_COORDINATOR_SECRET = os.getenv("JOSTEL_COORDINATOR_SECRET") or os.getenv("COORDINATOR_ACCESS_CODE", "")
 LOGOUT_REDIRECT_URL = "login"
 
 if not DEBUG:
