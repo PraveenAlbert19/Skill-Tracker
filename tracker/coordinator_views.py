@@ -119,6 +119,34 @@ def delete_learner(request, learner_id):
     return redirect('coordinator:overview')
 
 
+@require_GET
+@coordinator_required
+def account_management(request):
+    """List regular learner and coordinator accounts for coordinator-managed cleanup."""
+    User = get_user_model()
+    accounts = User.objects.filter(is_superuser=False, is_staff=False).select_related('profile').order_by('username')
+    return render(request, 'coordinator/learners.html', {
+        'learners': learner_rows(request.user),
+        'assigned_count': len(learner_rows(request.user)),
+        'managed_accounts': accounts,
+    })
+
+
+@require_POST
+@coordinator_required
+def delete_account(request, account_id):
+    """Delete a selected regular account; never allow self-deletion or staff deletion."""
+    User = get_user_model()
+    account = get_object_or_404(User, pk=account_id, is_superuser=False, is_staff=False)
+    if account.pk == request.user.pk:
+        messages.error(request, 'You cannot delete the coordinator account you are currently using.')
+        return redirect('coordinator:overview')
+    username = account.username
+    account.delete()
+    messages.success(request, f'Account "{username}" and its associated learning data were deleted.')
+    return redirect('coordinator:overview')
+
+
 def permission_denied(request, exception=None):
     return render(request, 'coordinator/403.html', status=403)
 
