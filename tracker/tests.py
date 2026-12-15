@@ -36,7 +36,7 @@ class AuthTests(Base):
 
 
     
-@override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026')
+@override_settings(JOSTEL_COORDINATOR_SECRET='JOSTEL-COORD-2026')
 class CoordinatorAccessCodeTests(TestCase):
     def test_coordinator_registration_requires_correct_code(self):
         response = self.client.post(reverse('register'), {
@@ -74,7 +74,7 @@ class CoordinatorAccessCodeTests(TestCase):
         })
         self.assertRedirects(good, '/coordinator/', fetch_redirect_response=False)
 
-    @override_settings(COORDINATOR_ACCESS_CODE='')
+    @override_settings(JOSTEL_COORDINATOR_SECRET='')
     def test_signup_fails_closed_when_code_is_not_configured(self):
         response = self.client.post(reverse('register'), {
             'username': 'disabledcoordinator', 'email': 'disabled@example.com',
@@ -433,7 +433,7 @@ class DailyTaskLearningFlowTests(Base):
 
 
 class SharedEmailRegistrationTests(TestCase):
-    @override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026')
+    @override_settings(JOSTEL_COORDINATOR_SECRET='JOSTEL-COORD-2026')
     def test_learner_and_coordinator_can_share_one_email(self):
         shared_email = 'shared@example.com'
         learner_response = self.client.post(reverse('register'), {
