@@ -20,7 +20,7 @@
       <p class="muted">Your registration details are saved temporarily, but the verification email has not been sent. Use the button below to retry.</p>
     {% endif %}
     <button class="btn block" type="submit" name="action" value="resend_code" formnovalidate>Resend verification code</button>
-    <p class="muted"><a href="{% url 'register' %}">Start registration again</a></p>
+    <p class="muted"><a href="{% url 'register' %}?restart=1">Start registration again</a></p>
   {% else %}
     {% for f in form %}
       <label>{{ f.label }}
