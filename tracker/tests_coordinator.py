@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -15,6 +15,7 @@ from .models import (
 User = get_user_model()
 
 
+@override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026')
 class CoordinatorAccessTests(TestCase):
     def setUp(self):
         self.learner = User.objects.create_user('learner_a', email='private-learner@example.test', password='LearnerPass123!')
@@ -116,6 +117,7 @@ class CoordinatorAccessTests(TestCase):
         response = self.client.post(reverse('login'), {
             'account_type': 'coordinator',
             'username': 'coord_a', 'password': 'CoordPass123!',
+            'coordinator_access_code': 'JOSTEL-COORD-2026',
         })
         self.assertRedirects(response, '/coordinator/', fetch_redirect_response=False)
 
@@ -184,9 +186,9 @@ class RegistrationRoleTests(TestCase):
         payload = {
             'username': 'newcoord', 'email': 'newcoord@example.test',
             'password1': 'StrongPass123!x', 'password2': 'StrongPass123!x',
-            'account_type': 'coordinator', 'coordinator_code': 'wrong-code',
+            'account_type': 'coordinator', 'coordinator_access_code': 'wrong-code',
         }
-        with override_settings(COORDINATOR_SIGNUP_CODE='secret-invite'):
+        with override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026'):
             response = self.client.post(reverse('register'), payload)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(username='newcoord').exists())
@@ -196,9 +198,9 @@ class RegistrationRoleTests(TestCase):
         payload = {
             'username': 'newcoord', 'email': 'newcoord@example.test',
             'password1': 'StrongPass123!x', 'password2': 'StrongPass123!x',
-            'account_type': 'coordinator', 'coordinator_code': 'secret-invite',
+            'account_type': 'coordinator', 'coordinator_access_code': 'JOSTEL-COORD-2026',
         }
-        with override_settings(COORDINATOR_SIGNUP_CODE='secret-invite'):
+        with override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026'):
             response = self.client.post(reverse('register'), payload)
         self.assertRedirects(response, '/coordinator/', fetch_redirect_response=False)
         user = User.objects.get(username='newcoord')
