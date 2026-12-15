@@ -5,17 +5,21 @@
   <h1>Join JosTEL Skill Track</h1>
   {% if messages %}<div class="auth-messages" role="status">{% for message in messages %}<p class="help">{{ message }}</p>{% endfor %}</div>{% endif %}
 
-  {% if otp_sent %}
-    <p class="muted">We sent a six-digit verification code to <strong>{{ otp_email }}</strong>.</p>
-    <label for="id_verification_code">Email verification code
-      <input class="input" id="id_verification_code" name="verification_code" type="text"
-             inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
-             maxlength="6" minlength="6" required autofocus
-             aria-describedby="otp-help">
-      <small class="help" id="otp-help">Enter the code within 5 minutes. You have up to 5 attempts.</small>
-    </label>
-    <button class="btn primary block" type="submit" name="action" value="verify_code">Verify email &amp; create coordinator account</button>
-    <button class="btn block" type="submit" name="action" value="resend_code">Resend verification code</button>
+  {% if otp_pending %}
+    {% if otp_sent %}
+      <p class="muted">We sent a six-digit verification code to <strong>{{ otp_email }}</strong>.</p>
+      <label for="id_verification_code">Email verification code
+        <input class="input" id="id_verification_code" name="verification_code" type="text"
+               inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
+               maxlength="6" minlength="6" required autofocus
+               aria-describedby="otp-help">
+        <small class="help" id="otp-help">Enter the code within 5 minutes. You have up to 5 attempts.</small>
+      </label>
+      <button class="btn primary block" type="submit" name="action" value="verify_code">Verify email &amp; create coordinator account</button>
+    {% else %}
+      <p class="muted">Your registration details are saved temporarily, but the verification email has not been sent. Use the button below to retry.</p>
+    {% endif %}
+    <button class="btn block" type="submit" name="action" value="resend_code" formnovalidate>Resend verification code</button>
     <p class="muted"><a href="{% url 'register' %}">Start registration again</a></p>
   {% else %}
     {% for f in form %}
