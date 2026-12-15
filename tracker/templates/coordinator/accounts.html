@@ -1,0 +1,30 @@
+{% extends 'coordinator/base.html' %}
+{% block title %}Account management{% endblock %}
+{% block heading %}Account management{% endblock %}
+{% block content %}
+<div class="coord-heading">
+  <div><h2>Manage accounts</h2><p class="muted">Review learner and coordinator accounts. Deleting an account permanently removes its associated learning records.</p></div>
+  <span class="coord-count">{{ managed_accounts|length }} accounts</span>
+</div>
+<div class="card coord-table-wrap">
+  {% if managed_accounts %}
+  <div class="coord-table-scroll"><table class="coord-table">
+    <thead><tr><th>Username</th><th>Account type</th><th>Joined</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for account in managed_accounts %}
+      <tr>
+        <td><strong>{{ account.username }}</strong>{% if account.id == request.user.id %}<span class="muted"> (You)</span>{% endif %}</td>
+        <td>{% if account.profile.role == 'coordinator' %}Coordinator{% else %}Learner{% endif %}</td>
+        <td>{{ account.date_joined|date:"d M Y" }}</td>
+        <td>{% if account.id == request.user.id %}<span class="muted">Current account</span>{% else %}
+          <form method="post" action="{% url 'coordinator:delete_account' account.id %}" onsubmit="return confirm('Permanently delete {{ account.username|escapejs }} and all associated learning data? This cannot be undone.');">
+            {% csrf_token %}<button class="coord-delete-account" type="submit">Delete account</button>
+          </form>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="coord-empty"><h3>No accounts found</h3></div>{% endif %}
+</div>
+{% endblock %}
