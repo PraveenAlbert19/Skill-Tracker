@@ -84,6 +84,18 @@ class CoordinatorAccessTests(TestCase):
         task_page = self.client.get(reverse('task_detail', args=[task.pk]))
         self.assertContains(task_page, 'Why did you enable private access?')
 
+    def test_coordinator_can_delete_another_regular_account(self):
+        self.client.login(username='coord_a', password='CoordPass123!')
+        response = self.client.post(reverse('coordinator:delete_account', args=[self.learner.pk]))
+        self.assertRedirects(response, reverse('coordinator:overview'), fetch_redirect_response=False)
+        self.assertFalse(User.objects.filter(pk=self.learner.pk).exists())
+
+    def test_coordinator_cannot_delete_their_own_account(self):
+        self.client.login(username='coord_a', password='CoordPass123!')
+        response = self.client.post(reverse('coordinator:delete_account', args=[self.coordinator.pk]))
+        self.assertRedirects(response, reverse('coordinator:overview'), fetch_redirect_response=False)
+        self.assertTrue(User.objects.filter(pk=self.coordinator.pk).exists())
+
     def test_coordinator_write_requests_are_rejected(self):
         CoordinatorAssignment.objects.create(coordinator=self.coordinator, learner=self.learner)
         self.client.login(username='coord_a', password='CoordPass123!')
