@@ -115,7 +115,7 @@ class RegisterForm(UserCreationForm):
     def clean(self):
         cleaned = super().clean()
         if cleaned.get('account_type') == Profile.ROLE_COORDINATOR:
-            expected = getattr(settings, 'COORDINATOR_ACCESS_CODE', '')
+            expected = getattr(settings, 'JOSTEL_COORDINATOR_SECRET', '')
             supplied = cleaned.get('coordinator_access_code', '').strip()
             if not expected:
                 self.add_error('coordinator_access_code', 'Coordinator registration is currently unavailable. Contact the administrator.')
