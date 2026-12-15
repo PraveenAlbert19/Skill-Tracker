@@ -3,6 +3,7 @@
 <form method="post" class="card auth-card">
   {% csrf_token %}
   <h1>Join JosTEL Skill Track</h1>
+  {% if messages %}<div class="auth-messages" role="status">{% for message in messages %}<p class="help">{{ message }}</p>{% endfor %}</div>{% endif %}
 
   {% if otp_sent %}
     <p class="muted">We sent a six-digit verification code to <strong>{{ otp_email }}</strong>.</p>
