@@ -429,7 +429,10 @@ class DailyTaskLearningFlowTests(Base):
         self.client.post(reverse('task_daily_update', args=[task.pk]), {
             'update_date': future.isoformat(), 'progress_percent': 5, 'what_learned': 'Future note',
         })
-        self.assertFalse(DailyTaskUpdate.objects.filter(task=task).exists())class SharedEmailRegistrationTests(TestCase):
+        self.assertFalse(DailyTaskUpdate.objects.filter(task=task).exists())
+
+
+class SharedEmailRegistrationTests(TestCase):
     @override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026')
     def test_learner_and_coordinator_can_share_one_email(self):
         shared_email = 'shared@example.com'
