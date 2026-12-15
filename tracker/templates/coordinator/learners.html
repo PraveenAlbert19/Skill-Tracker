@@ -1,8 +1,4 @@
-{% extends 'coordinator/base.html' %}{% block title %}Learners<style>
-.coord-delete-account{border:1px solid rgba(255,105,130,.45);background:rgba(255,75,105,.10);color:#ff9cac;border-radius:9px;padding:8px 12px;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer}
-.coord-delete-account:hover{background:rgba(255,75,105,.2);border-color:rgba(255,105,130,.75)}
-</style>
-{% endblock %}{% block heading %}Learners{% endblock %}
+{% extends 'coordinator/base.html' %}{% block title %}Learners{% endblock %}{% block heading %}Learners{% endblock %}
 {% block content %}
 <div class="coord-heading"><div><h2>Assigned learners</h2><p class="muted">Monitor learner learning progress.</p></div><span class="coord-count">{{ assigned_count }} learner{{ assigned_count|pluralize }}</span></div>
 {% if learners %}
