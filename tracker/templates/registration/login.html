@@ -10,6 +10,9 @@
     </select>
   </label>
   <label>Username{{ form.username }}</label>
+  <label id="login-coordinator-code-field" hidden>Coordinator access code
+    <input class="input" type="password" name="coordinator_access_code" id="id_login_coordinator_access_code" autocomplete="off">
+  </label>
   <label>Password
     <span class="password-field">
       {{ form.password }}
@@ -25,6 +28,16 @@
 </form>
 <script>
 (function(){
+  var accountType=document.querySelector('select[name="account_type"]');
+  var codeField=document.getElementById('login-coordinator-code-field');
+  function updateRole(){
+    if(!accountType||!codeField)return;
+    var isCoordinator=accountType.value==='coordinator';
+    codeField.hidden=!isCoordinator;
+    var input=codeField.querySelector('input');
+    if(input)input.required=isCoordinator;
+  }
+  if(accountType){accountType.addEventListener('change',updateRole);updateRole();}
   document.addEventListener('click',function(event){
     var button=event.target.closest('[data-password-target]');
     if(!button)return;
