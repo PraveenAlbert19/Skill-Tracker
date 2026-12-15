@@ -209,5 +209,6 @@ class RegistrationRoleTests(TestCase):
         login_response = self.client.post(reverse('login'), {
             'account_type': 'coordinator', 'username': 'newcoord',
             'password': 'StrongPass123!x',
+            'coordinator_access_code': 'JOSTEL-COORD-2026',
         })
         self.assertRedirects(login_response, '/coordinator/', fetch_redirect_response=False)
