@@ -170,6 +170,7 @@ class CoordinatorMetricTests(TestCase):
         self.assertEqual(user.profile.role, Profile.ROLE_LEARNER)
 
 
+@override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026')
 class RegistrationRoleTests(TestCase):
     def test_registration_defaults_to_learner(self):
         response = self.client.post(reverse('register'), {
