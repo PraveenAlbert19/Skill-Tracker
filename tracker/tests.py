@@ -91,6 +91,60 @@ class CoordinatorEmailOTPTests(TestCase):
 
 
 
+class SharedEmailRegistrationTests(TestCase):
+    def test_multiple_learner_accounts_can_share_one_email(self):
+        shared_email = 'shared@example.com'
+        for username in ('learner_one', 'learner_two'):
+            response = self.client.post(reverse('register'), {
+                'username': username,
+                'email': shared_email,
+                'password1': 'Str0ng-pass-99',
+                'password2': 'Str0ng-pass-99',
+                'account_type': 'learner',
+            })
+            self.assertRedirects(response, reverse('dashboard'))
+            self.client.logout()
+
+        users = User.objects.filter(email=shared_email)
+        self.assertEqual(users.count(), 2)
+        self.assertEqual(set(users.values_list('username', flat=True)), {'learner_one', 'learner_two'})
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        EMAIL_HOST='smtp.example.com',
+        EMAIL_HOST_USER='noreply@example.com',
+        EMAIL_HOST_PASSWORD='test-password',
+        DEFAULT_FROM_EMAIL='noreply@example.com',
+    )
+    def test_learner_and_coordinator_can_share_one_email(self):
+        shared_email = 'shared@example.com'
+        learner_response = self.client.post(reverse('register'), {
+            'username': 'shared_learner',
+            'email': shared_email,
+            'password1': 'Str0ng-pass-99',
+            'password2': 'Str0ng-pass-99',
+            'account_type': 'learner',
+        })
+        self.assertRedirects(learner_response, reverse('dashboard'))
+        self.client.logout()
+
+        coordinator_response = self.client.post(reverse('register'), {
+            'username': 'shared_coordinator',
+            'email': shared_email,
+            'password1': 'Str0ng-pass-99',
+            'password2': 'Str0ng-pass-99',
+            'account_type': 'coordinator',
+        })
+        self.assertTrue(coordinator_response.context['otp_sent'])
+        import re
+        code = re.search(r'\\b(\\d{6})\\b', mail.outbox[-1].body).group(1)
+        verified = self.client.post(reverse('register'), {
+            'action': 'verify_code', 'verification_code': code,
+        })
+        self.assertRedirects(verified, '/coordinator/', fetch_redirect_response=False)
+        self.assertEqual(User.objects.filter(email=shared_email).count(), 2)
+
+
 class CrudTests(Base):
     def test_skill_crud(self):
         self.client.post(reverse('skill_add'), {'name': 'Rust', 'category': 'programming', 'priority': 2, 'status': 'not_started'})
