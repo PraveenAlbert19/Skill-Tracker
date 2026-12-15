@@ -165,7 +165,7 @@ def register(request):
                 profile.save(update_fields=['role'])
         except IntegrityError:
             request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-            messages.error(request, 'That username or email is already registered. Please sign in or use different details.')
+            messages.error(request, 'That username is already registered. Please choose a different username.')
             return redirect('register')
 
         request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
