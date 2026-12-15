@@ -26,6 +26,10 @@
   <button class="btn primary block">Log in</button>
   <p class="muted">New here? <a href="{% url 'register' %}">Create an account</a></p>
 </form>
+<style>
+  /* Keep the coordinator-only field hidden even when label styles set display. */
+  #login-coordinator-code-field[hidden] { display: none !important; }
+</style>
 <script>
 (function(){
   var accountType=document.querySelector('select[name="account_type"]');
