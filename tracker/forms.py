@@ -119,7 +119,7 @@ class RegisterForm(UserCreationForm):
             supplied = cleaned.get('coordinator_access_code', '').strip()
             if not expected:
                 self.add_error('coordinator_access_code', 'Coordinator registration is currently unavailable. Contact the administrator.')
-            elif not supplied or not hmac.compare_digest(supplied, expected):
+            elif not supplied or not hmac.compare_digest(supplied.encode('utf-8'), expected.encode('utf-8')):
                 self.add_error('coordinator_access_code', 'The coordinator access code is incorrect.')
         return cleaned
 
