@@ -100,9 +100,6 @@ def _send_coordinator_otp(request, pending):
         'attempts': 0,
     })
     pending['email_sent'] = False
-    request.session[COORDINATOR_OTP_SESSION_KEY] = pending
-    request.session.modified = True
-
     try:
         send_mail(
             subject='Your SkillTrack coordinator verification code',
@@ -117,13 +114,9 @@ def _send_coordinator_otp(request, pending):
             fail_silently=False,
         )
     except Exception:
-        # Keep the pending registration so the user can retry delivery without
-        # entering all account details again. The exception is visible in Render logs.
         logger.exception("Coordinator OTP email delivery failed for %s", pending.get('email', '<unknown>'))
-        pending['email_sent'] = False
-        request.session[COORDINATOR_OTP_SESSION_KEY] = pending
-        request.session.modified = True
-        return False, 'We could not send the verification email. Check the Gmail SMTP settings in Render and try again.'
+        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+        return False, 'We could not send the verification email. Your registration details were not saved. Please try again later.'
 
     pending['email_sent'] = True
     request.session[COORDINATOR_OTP_SESSION_KEY] = pending
