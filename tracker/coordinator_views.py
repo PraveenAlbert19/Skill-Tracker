@@ -123,6 +123,14 @@ def delete_learner(request, learner_id):
     return redirect('coordinator:overview')
 
 
+@require_GET
+@coordinator_required
+def account_management(request):
+    User = get_user_model()
+    accounts = User.objects.filter(is_superuser=False, is_staff=False).select_related('profile').order_by('username')
+    return render(request, 'coordinator/accounts.html', {'managed_accounts': accounts})
+
+
 @require_POST
 @coordinator_required
 def delete_account(request, account_id):
