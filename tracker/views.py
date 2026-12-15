@@ -62,7 +62,7 @@ def login_view(request):
         if user_role(user) != account_type:
             form.add_error(None, 'Username or password is incorrect. Try again.')
         elif account_type == 'coordinator':
-            expected = getattr(settings, 'COORDINATOR_ACCESS_CODE', '')
+            expected = getattr(settings, 'JOSTEL_COORDINATOR_SECRET', '')
             supplied = request.POST.get('coordinator_access_code', '').strip()
             if not expected or not supplied or not hmac.compare_digest(supplied.encode('utf-8'), expected.encode('utf-8')):
                 form.add_error(None, 'Coordinator access code is incorrect. Try again.')
