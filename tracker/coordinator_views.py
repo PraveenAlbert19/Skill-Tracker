@@ -108,6 +108,17 @@ def overview(request):
     return redirect('/coordinator/')
 
 
+@require_POST
+@coordinator_required
+def delete_learner(request, learner_id):
+    """Permanently remove a learner account and its user-owned data."""
+    learner = _visible_learner(learner_id)
+    username = learner.username
+    learner.delete()
+    messages.success(request, f'Learner account "{username}" and its associated data were deleted.')
+    return redirect('coordinator:overview')
+
+
 def permission_denied(request, exception=None):
     return render(request, 'coordinator/403.html', status=403)
 
