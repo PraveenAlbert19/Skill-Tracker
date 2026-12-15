@@ -1,4 +1,5 @@
 import secrets
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -23,6 +24,9 @@ from .forms import GoalForm, RegisterForm, SkillForm, TaskForm
 from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion, CoordinatorAssignment, DailyTaskUpdate, Profile)
 from .pdf import render_pdf
 from .permissions import coordinator_login_redirect, user_role
+
+
+logger = logging.getLogger(__name__)
 
 
 def log(user, message):
@@ -95,6 +99,7 @@ def _send_coordinator_otp(request, pending):
         'last_sent_at': timezone.now().timestamp(),
         'attempts': 0,
     })
+    pending['email_sent'] = False
     request.session[COORDINATOR_OTP_SESSION_KEY] = pending
     request.session.modified = True
 
@@ -112,9 +117,17 @@ def _send_coordinator_otp(request, pending):
             fail_silently=False,
         )
     except Exception:
-        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-        return False, 'We could not send the verification email. Check the email address or try again later.'
+        # Keep the pending registration so the user can retry delivery without
+        # entering all account details again. The exception is visible in Render logs.
+        logger.exception("Coordinator OTP email delivery failed for %s", pending.get('email', '<unknown>'))
+        pending['email_sent'] = False
+        request.session[COORDINATOR_OTP_SESSION_KEY] = pending
+        request.session.modified = True
+        return False, 'We could not send the verification email. Check the Gmail SMTP settings in Render and try again.'
 
+    pending['email_sent'] = True
+    request.session[COORDINATOR_OTP_SESSION_KEY] = pending
+    request.session.modified = True
     return True, 'A six-digit verification code has been sent to your email address.'
 
 
@@ -129,6 +142,12 @@ def register(request):
         if not pending:
             messages.error(request, 'Your verification session has expired. Please register again.')
             return redirect('register')
+        if not pending.get('email_sent'):
+            messages.error(request, 'The verification email has not been sent yet. Use Resend verification code first.')
+            return render(request, 'registration/register.html', {
+                'form': RegisterForm(), 'otp_pending': True, 'otp_sent': False,
+                'otp_email': pending.get('email', ''),
+            })
 
         if timezone.now().timestamp() > pending.get('expires_at', 0):
             request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
@@ -147,7 +166,7 @@ def register(request):
             request.session[COORDINATOR_OTP_SESSION_KEY] = pending
             messages.error(request, 'The verification code is incorrect.')
             return render(request, 'registration/register.html', {
-                'form': RegisterForm(), 'otp_sent': True, 'otp_email': pending.get('email', ''),
+                'form': RegisterForm(), 'otp_pending': True, 'otp_sent': True, 'otp_email': pending.get('email', ''),
             })
 
         User = get_user_model()
@@ -191,7 +210,7 @@ def register(request):
             (messages.success if sent else messages.error)(request, notice)
         pending = request.session.get(COORDINATOR_OTP_SESSION_KEY)
         return render(request, 'registration/register.html', {
-            'form': RegisterForm(), 'otp_sent': bool(pending), 'otp_email': pending.get('email', '') if pending else '',
+            'form': RegisterForm(), 'otp_pending': bool(pending), 'otp_sent': bool(pending and pending.get('email_sent')), 'otp_email': pending.get('email', '') if pending else '',
         })
 
     form = RegisterForm(request.POST or None)
@@ -208,7 +227,7 @@ def register(request):
             (messages.success if sent else messages.error)(request, notice)
             if sent:
                 return render(request, 'registration/register.html', {
-                    'form': RegisterForm(), 'otp_sent': True, 'otp_email': pending['email'],
+                    'form': RegisterForm(), 'otp_pending': True, 'otp_sent': True, 'otp_email': pending['email'],
                 })
         else:
             user = form.save()
@@ -219,7 +238,8 @@ def register(request):
 
     return render(request, 'registration/register.html', {
         'form': form,
-        'otp_sent': bool(pending),
+        'otp_pending': bool(pending),
+        'otp_sent': bool(pending and pending.get('email_sent')),
         'otp_email': pending.get('email', '') if pending else '',
     })
 
