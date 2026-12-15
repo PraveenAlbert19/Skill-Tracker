@@ -135,6 +135,10 @@ def register(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
 
+    if request.method == 'GET' and request.GET.get('restart') == '1':
+        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+        messages.info(request, 'Start a new registration below.')
+
     pending = request.session.get(COORDINATOR_OTP_SESSION_KEY)
 
     # Verification and resend are separate from the account-details form.
