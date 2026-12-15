@@ -12,7 +12,7 @@
 <aside class="sidebar" id="sidebar">
 <a class="brand" href="{% url 'coordinator:overview' %}"><img src="{% static 'tracker/img/logo-mark.png' %}" alt="JosTEL logo"><span class="brand-text">JosTEL<small>Skill Track</small></span></a>
 <div class="coord-badge">COORDINATOR</div>
-<nav><a href="{% url 'coordinator:overview' %}" class="{% if request.resolver_match.url_name == 'overview' %}on{% endif %}"><span class="coord-icon">▦</span>Learners</a></nav>
+<nav><a href="{% url 'coordinator:overview' %}" class="{% if request.resolver_match.url_name == 'overview' %}on{% endif %}"><span class="coord-icon">▦</span>Learners</a><a href="{% url 'coordinator:accounts' %}" class="{% if request.resolver_match.url_name == 'accounts' %}on{% endif %}"><span class="coord-icon">⚙</span>Account management</a></nav>
 <div class="side-foot coord-account"><div class="who"><span class="avatar">{{ request.user.username|slice:":1"|upper }}</span><span class="who-details"><strong class="who-name">{{ request.user.username }}</strong><small class="who-label">Coordinator</small></span></div>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-btn side-logout" type="submit">Log out ↗</button></form></div>
 </aside>
