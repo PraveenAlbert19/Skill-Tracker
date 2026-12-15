@@ -1,31 +1,49 @@
 {% extends 'tracker/auth_base.html' %}{% block title %}Create account{% endblock %}
 {% block form %}
-<form method="post" class="card auth-card">{% csrf_token %}
+<form method="post" class="card auth-card">
+  {% csrf_token %}
   <h1>Join JosTEL Skill Track</h1>
-  {% for f in form %}
-  <label>{{ f.label }}
-    {% if f.name == 'password1' or f.name == 'password2' %}
-      <span class="password-field">
-        {{ f }}
-        <button type="button" class="password-toggle" data-password-target="{{ f.id_for_label }}" aria-label="Show password" aria-pressed="false">
-          <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-          <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>
-        </button>
-      </span>
-    {% else %}{{ f }}{% endif %}
-    {% if f.help_text %}<small class="help">{{ f.help_text|safe }}</small>{% endif %}
-    {% for e in f.errors %}<small class="err">{{ e }}</small>{% endfor %}</label>
-  {% endfor %}
-  <button class="btn primary block">Create account</button>
+
+  {% if otp_sent %}
+    <p class="muted">We sent a six-digit verification code to <strong>{{ otp_email }}</strong>.</p>
+    <label for="id_verification_code">Email verification code
+      <input class="input" id="id_verification_code" name="verification_code" type="text"
+             inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
+             maxlength="6" minlength="6" required autofocus
+             aria-describedby="otp-help">
+      <small class="help" id="otp-help">Enter the code within 5 minutes. You have up to 5 attempts.</small>
+    </label>
+    <button class="btn primary block" type="submit" name="action" value="verify_code">Verify email &amp; create coordinator account</button>
+    <button class="btn block" type="submit" name="action" value="resend_code">Resend verification code</button>
+    <p class="muted"><a href="{% url 'register' %}">Start registration again</a></p>
+  {% else %}
+    {% for f in form %}
+      <label>{{ f.label }}
+        {% if f.name == 'password1' or f.name == 'password2' %}
+          <span class="password-field">
+            {{ f }}
+            <button type="button" class="password-toggle" data-password-target="{{ f.id_for_label }}" aria-label="Show password" aria-pressed="false">
+              <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>
+            </button>
+          </span>
+        {% else %}{{ f }}{% endif %}
+        {% if f.help_text %}<small class="help">{{ f.help_text|safe }}</small>{% endif %}
+        {% for e in f.errors %}<small class="err">{{ e }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    {% for e in form.non_field_errors %}<small class="err">{{ e }}</small>{% endfor %}
+    <p class="help" id="coordinator-otp-note" hidden>We'll email you a six-digit verification code. Your coordinator account is created only after you verify it.</p>
+    <button class="btn primary block" type="submit" name="action" value="create_account">Create account</button>
+  {% endif %}
   <p class="muted">Already registered? <a href="{% url 'login' %}">Log in</a></p>
 </form>
 <script>
 (function(){
   var role=document.getElementById('id_account_type');
-  var code=document.getElementById('id_coordinator_code');
-  if(role&&code){
-    var label=code.closest('label');
-    function update(){if(label)label.hidden=role.value!=='coordinator';}
+  var note=document.getElementById('coordinator-otp-note');
+  if(role&&note){
+    function update(){note.hidden=role.value!=='coordinator';}
     role.addEventListener('change',update);update();
   }
   document.addEventListener('click',function(event){
