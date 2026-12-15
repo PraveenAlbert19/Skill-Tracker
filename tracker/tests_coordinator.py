@@ -15,7 +15,7 @@ from .models import (
 User = get_user_model()
 
 
-@override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026')
+@override_settings(JOSTEL_COORDINATOR_SECRET='JOSTEL-COORD-2026')
 class CoordinatorAccessTests(TestCase):
     def setUp(self):
         self.learner = User.objects.create_user('learner_a', email='private-learner@example.test', password='LearnerPass123!')
@@ -170,7 +170,7 @@ class CoordinatorMetricTests(TestCase):
         self.assertEqual(user.profile.role, Profile.ROLE_LEARNER)
 
 
-@override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026')
+@override_settings(JOSTEL_COORDINATOR_SECRET='JOSTEL-COORD-2026')
 class RegistrationRoleTests(TestCase):
     def test_registration_defaults_to_learner(self):
         response = self.client.post(reverse('register'), {
@@ -189,7 +189,7 @@ class RegistrationRoleTests(TestCase):
             'password1': 'StrongPass123!x', 'password2': 'StrongPass123!x',
             'account_type': 'coordinator', 'coordinator_access_code': 'wrong-code',
         }
-        with override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026'):
+        with override_settings(JOSTEL_COORDINATOR_SECRET='JOSTEL-COORD-2026'):
             response = self.client.post(reverse('register'), payload)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(username='newcoord').exists())
@@ -201,7 +201,7 @@ class RegistrationRoleTests(TestCase):
             'password1': 'StrongPass123!x', 'password2': 'StrongPass123!x',
             'account_type': 'coordinator', 'coordinator_access_code': 'JOSTEL-COORD-2026',
         }
-        with override_settings(COORDINATOR_ACCESS_CODE='JOSTEL-COORD-2026'):
+        with override_settings(JOSTEL_COORDINATOR_SECRET='JOSTEL-COORD-2026'):
             response = self.client.post(reverse('register'), payload)
         self.assertRedirects(response, '/coordinator/', fetch_redirect_response=False)
         user = User.objects.get(username='newcoord')
