@@ -1,15 +1,9 @@
-import secrets
 import logging
-import json
-import urllib.error
-import urllib.request
-from datetime import timedelta
+import hmac
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login
-from django.contrib.auth.hashers import check_password, make_password
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
@@ -54,7 +48,7 @@ def sync_course_skills(user, course=None, demote=False):
 
 
 def login_view(request):
-    """Authenticate the selected account type through the shared login page."""
+    """Authenticate learners normally and require the private shared code for coordinator login."""
     if request.user.is_authenticated:
         return coordinator_login_redirect(request)
 
@@ -66,12 +60,17 @@ def login_view(request):
     if request.method == 'POST' and form.is_valid():
         user = form.get_user()
         if user_role(user) != account_type:
-            # Keep the message generic so the page does not disclose account roles.
             form.add_error(None, 'Username or password is incorrect. Try again.')
+        elif account_type == 'coordinator':
+            expected = getattr(settings, 'COORDINATOR_ACCESS_CODE', '')
+            supplied = request.POST.get('coordinator_access_code', '').strip()
+            if not expected or not supplied or not hmac.compare_digest(supplied, expected):
+                form.add_error(None, 'Coordinator access code is incorrect. Try again.')
+            else:
+                login(request, user)
+                return redirect('/coordinator/')
         else:
             login(request, user)
-            if account_type == 'coordinator':
-                return redirect('/coordinator/')
             next_url = request.POST.get('next') or request.GET.get('next')
             if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                 return redirect(next_url)
@@ -84,177 +83,26 @@ def login_view(request):
     })
 
 
-COORDINATOR_OTP_SESSION_KEY = 'pending_coordinator_signup'
-COORDINATOR_OTP_SECONDS = 5 * 60
-COORDINATOR_OTP_RESEND_SECONDS = 60
-COORDINATOR_OTP_MAX_ATTEMPTS = 5
-
-
-def _send_coordinator_otp(request, pending):
-    """Send coordinator OTP through Resend's HTTPS API (works on Render Free)."""
-    api_key = getattr(settings, 'RESEND_API_KEY', '')
-    from_email = getattr(settings, 'RESEND_FROM_EMAIL', 'onboarding@resend.dev')
-    if not api_key:
-        return False, 'Email delivery is not configured. Add RESEND_API_KEY in Render.'
-
-    code = f'{secrets.randbelow(1_000_000):06d}'
-    pending.update({
-        'otp_hash': make_password(code),
-        'expires_at': (timezone.now() + timedelta(seconds=COORDINATOR_OTP_SECONDS)).timestamp(),
-        'last_sent_at': timezone.now().timestamp(),
-        'attempts': 0,
-    })
-    pending['email_sent'] = False
-    payload = {
-        'from': from_email,
-        'to': [pending['email']],
-        'subject': 'Your SkillTrack coordinator verification code',
-        'text': (
-            f'Hello {pending["username"]},\n\n'
-            f'Your SkillTrack coordinator verification code is {code}.\n'
-            'This code expires in 5 minutes and can be used only once. If you did not request this, ignore this email.'
-        ),
-    }
-    req = urllib.request.Request(
-        'https://api.resend.com/emails',
-        data=json.dumps(payload).encode('utf-8'),
-        headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
-        method='POST',
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=15) as response:
-            if response.status not in (200, 201, 202):
-                raise RuntimeError(f'Resend returned HTTP {response.status}')
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode('utf-8', errors='replace')[:1000]
-        logger.error('Coordinator OTP email API rejected request: HTTP %s: %s', exc.code, detail)
-        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-        return False, 'The email service rejected the request. Check the Resend API key and sender verification in Render.'
-    except (urllib.error.URLError, TimeoutError, OSError, RuntimeError):
-        logger.exception('Coordinator OTP email API request failed for %s', pending.get('email', '<unknown>'))
-        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-        return False, 'The email service could not be reached. Please try again later.'
-
-    pending['email_sent'] = True
-    request.session[COORDINATOR_OTP_SESSION_KEY] = pending
-    request.session.modified = True
-    return True, 'A six-digit verification code has been sent to your email address.'
-
 def register(request):
+    """Create learner accounts normally; coordinator accounts require the private shared access code."""
     if request.user.is_authenticated:
-        return redirect('dashboard')
-
-    if request.method == 'GET' and request.GET.get('restart') == '1':
-        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-        messages.info(request, 'Start a new registration below.')
-
-    pending = request.session.get(COORDINATOR_OTP_SESSION_KEY)
-
-    # Verification and resend are separate from the account-details form.
-    if request.method == 'POST' and request.POST.get('action') == 'verify_code':
-        if not pending:
-            messages.error(request, 'Your verification session has expired. Please register again.')
-            return redirect('register')
-        if not pending.get('email_sent'):
-            messages.error(request, 'The verification email has not been sent yet. Use Resend verification code first.')
-            return render(request, 'registration/register.html', {
-                'form': RegisterForm(), 'otp_pending': True, 'otp_sent': False,
-                'otp_email': pending.get('email', ''),
-            })
-
-        if timezone.now().timestamp() > pending.get('expires_at', 0):
-            request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-            messages.error(request, 'That verification code has expired. Please register again.')
-            return redirect('register')
-
-        if pending.get('attempts', 0) >= COORDINATOR_OTP_MAX_ATTEMPTS:
-            request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-            messages.error(request, 'Too many incorrect attempts. Please register again.')
-            return redirect('register')
-
-        supplied_code = request.POST.get('verification_code', '').strip()
-        if not (supplied_code.isdigit() and len(supplied_code) == 6 and
-                check_password(supplied_code, pending.get('otp_hash', ''))):
-            pending['attempts'] = pending.get('attempts', 0) + 1
-            request.session[COORDINATOR_OTP_SESSION_KEY] = pending
-            messages.error(request, 'The verification code is incorrect.')
-            return render(request, 'registration/register.html', {
-                'form': RegisterForm(), 'otp_pending': True, 'otp_sent': True, 'otp_email': pending.get('email', ''),
-            })
-
-        User = get_user_model()
-        try:
-            with transaction.atomic():
-                if User.objects.filter(username__iexact=pending['username']).exists():
-                    raise IntegrityError('Username is already registered.')
-                user = User.objects.create(
-                    username=pending['username'],
-                    email=pending['email'],
-                    password=pending['password'],
-                )
-                profile, _ = Profile.objects.get_or_create(user=user)
-                profile.role = Profile.ROLE_COORDINATOR
-                profile.save(update_fields=['role'])
-        except IntegrityError:
-            request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-            messages.error(request, 'That username is already registered. Please choose a different username.')
-            return redirect('register')
-
-        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-        # The account is created only after OTP verification, so authenticate it
-        # through Django's configured backend before establishing the session.
-        user.backend = 'django.contrib.auth.backends.ModelBackend'
-        login(request, user)
-        log(user, 'Joined JosTEL Skill Track as coordinator')
-        messages.success(request, 'Your email is verified and your coordinator account is ready.')
-        return redirect('/coordinator/')
-
-    if request.method == 'POST' and request.POST.get('action') == 'resend_code':
-        if not pending:
-            messages.error(request, 'Your verification session has expired. Please register again.')
-            return redirect('register')
-        remaining = COORDINATOR_OTP_RESEND_SECONDS - (
-            timezone.now().timestamp() - pending.get('last_sent_at', 0)
-        )
-        if remaining > 0:
-            messages.warning(request, f'Please wait {int(remaining) + 1} seconds before requesting another code.')
-        else:
-            sent, notice = _send_coordinator_otp(request, pending)
-            (messages.success if sent else messages.error)(request, notice)
-        pending = request.session.get(COORDINATOR_OTP_SESSION_KEY)
-        return render(request, 'registration/register.html', {
-            'form': RegisterForm(), 'otp_pending': bool(pending), 'otp_sent': bool(pending and pending.get('email_sent')), 'otp_email': pending.get('email', '') if pending else '',
-        })
+        return coordinator_login_redirect(request)
 
     form = RegisterForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
+        user = form.save()
         if form.cleaned_data['account_type'] == Profile.ROLE_COORDINATOR:
-            user = form.save(commit=False)
-            pending = {
-                'username': user.username,
-                'email': form.cleaned_data['email'],
-                # UserCreationForm has already applied Django's password hash.
-                'password': user.password,
-            }
-            sent, notice = _send_coordinator_otp(request, pending)
-            (messages.success if sent else messages.error)(request, notice)
-            if sent:
-                return render(request, 'registration/register.html', {
-                    'form': RegisterForm(), 'otp_pending': True, 'otp_sent': True, 'otp_email': pending['email'],
-                })
-        else:
-            user = form.save()
             login(request, user)
-            log(user, 'Joined JosTEL Skill Track')
-            messages.success(request, 'Welcome to JosTEL Skill Track. Add your first skill to get started.')
-            return redirect('dashboard')
+            log(user, 'Joined JosTEL Skill Track as coordinator')
+            messages.success(request, 'Coordinator account created successfully.')
+            return redirect('/coordinator/')
 
-    return render(request, 'registration/register.html', {
-        'form': form,
-        'otp_pending': bool(pending),
-        'otp_sent': bool(pending and pending.get('email_sent')),
-        'otp_email': pending.get('email', '') if pending else '',
-    })
+        login(request, user)
+        log(user, 'Joined JosTEL Skill Track')
+        messages.success(request, 'Welcome to JosTEL Skill Track. Add your first skill to get started.')
+        return redirect('dashboard')
+
+    return render(request, 'registration/register.html', {'form': form})
 
 
 @login_required
