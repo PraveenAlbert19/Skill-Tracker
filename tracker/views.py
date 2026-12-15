@@ -162,14 +162,20 @@ def register(request):
                     email=pending['email'],
                     password=pending['password'],
                 )
-                Profile.objects.create(user=user, role=Profile.ROLE_COORDINATOR)
+                profile, _ = Profile.objects.get_or_create(user=user)
+                profile.role = Profile.ROLE_COORDINATOR
+                profile.save(update_fields=['role'])
         except IntegrityError:
             request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
             messages.error(request, 'That username or email is already registered. Please sign in or use different details.')
             return redirect('register')
 
         request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+        # The account is created only after OTP verification, so authenticate it
+        # through Django's configured backend before establishing the session.
+        user.backend = 'django.contrib.auth.backends.ModelBackend'
         login(request, user)
+        log(user, 'Joined JosTEL Skill Track as coordinator')
         messages.success(request, 'Your email is verified and your coordinator account is ready.')
         return redirect('/coordinator/')
 
