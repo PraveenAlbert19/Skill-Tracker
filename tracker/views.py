@@ -1,5 +1,12 @@
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, get_user_model, login
+from django.contrib.auth.hashers import check_password, make_password
+from django.core.mail import send_mail
+from django.db import IntegrityError, transaction
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -13,7 +20,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .forms import GoalForm, RegisterForm, SkillForm, TaskForm
-from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion, CoordinatorAssignment, DailyTaskUpdate)
+from .models import (Activity, Course, Enrollment, Goal, Lab, LabProgress, Module, ModuleProgress, Skill, Task, LearningSession, CoordinatorQuestion, CoordinatorAssignment, DailyTaskUpdate, Profile)
 from .pdf import render_pdf
 from .permissions import coordinator_login_redirect, user_role
 
@@ -70,20 +77,147 @@ def login_view(request):
     })
 
 
+COORDINATOR_OTP_SESSION_KEY = 'pending_coordinator_signup'
+COORDINATOR_OTP_SECONDS = 5 * 60
+COORDINATOR_OTP_RESEND_SECONDS = 60
+COORDINATOR_OTP_MAX_ATTEMPTS = 5
+
+
+def _send_coordinator_otp(request, pending):
+    """Send a short-lived verification code to the address being registered."""
+    if not (settings.EMAIL_HOST and settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD):
+        return False, 'Email delivery is not configured yet. Please contact the administrator.'
+
+    code = f'{secrets.randbelow(1_000_000):06d}'
+    pending.update({
+        'otp_hash': make_password(code),
+        'expires_at': (timezone.now() + timedelta(seconds=COORDINATOR_OTP_SECONDS)).timestamp(),
+        'last_sent_at': timezone.now().timestamp(),
+        'attempts': 0,
+    })
+    request.session[COORDINATOR_OTP_SESSION_KEY] = pending
+    request.session.modified = True
+
+    try:
+        send_mail(
+            subject='Your SkillTrack coordinator verification code',
+            message=(
+                f'Hello {pending["username"]},\\n\\n'
+                f'Your SkillTrack coordinator verification code is {code}.\\n'
+                'This code expires in 5 minutes and can be used only once. '
+                'If you did not request this, you can ignore this email.'
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[pending['email']],
+            fail_silently=False,
+        )
+    except Exception:
+        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+        return False, 'We could not send the verification email. Check the email address or try again later.'
+
+    return True, 'A six-digit verification code has been sent to your email address.'
+
+
 def register(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
+
+    pending = request.session.get(COORDINATOR_OTP_SESSION_KEY)
+
+    # Verification and resend are separate from the account-details form.
+    if request.method == 'POST' and request.POST.get('action') == 'verify_code':
+        if not pending:
+            messages.error(request, 'Your verification session has expired. Please register again.')
+            return redirect('register')
+
+        if timezone.now().timestamp() > pending.get('expires_at', 0):
+            request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+            messages.error(request, 'That verification code has expired. Please register again.')
+            return redirect('register')
+
+        if pending.get('attempts', 0) >= COORDINATOR_OTP_MAX_ATTEMPTS:
+            request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+            messages.error(request, 'Too many incorrect attempts. Please register again.')
+            return redirect('register')
+
+        supplied_code = request.POST.get('verification_code', '').strip()
+        if not (supplied_code.isdigit() and len(supplied_code) == 6 and
+                check_password(supplied_code, pending.get('otp_hash', ''))):
+            pending['attempts'] = pending.get('attempts', 0) + 1
+            request.session[COORDINATOR_OTP_SESSION_KEY] = pending
+            messages.error(request, 'The verification code is incorrect.')
+            return render(request, 'registration/register.html', {
+                'form': RegisterForm(), 'otp_sent': True, 'otp_email': pending.get('email', ''),
+            })
+
+        User = get_user_model()
+        try:
+            with transaction.atomic():
+                if User.objects.filter(username__iexact=pending['username']).exists():
+                    raise IntegrityError('Username is already registered.')
+                if User.objects.filter(email__iexact=pending['email']).exists():
+                    raise IntegrityError('Email is already registered.')
+                user = User.objects.create(
+                    username=pending['username'],
+                    email=pending['email'],
+                    password=pending['password'],
+                )
+                Profile.objects.create(user=user, role=Profile.ROLE_COORDINATOR)
+        except IntegrityError:
+            request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+            messages.error(request, 'That username or email is already registered. Please sign in or use different details.')
+            return redirect('register')
+
+        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+        login(request, user)
+        messages.success(request, 'Your email is verified and your coordinator account is ready.')
+        return redirect('/coordinator/')
+
+    if request.method == 'POST' and request.POST.get('action') == 'resend_code':
+        if not pending:
+            messages.error(request, 'Your verification session has expired. Please register again.')
+            return redirect('register')
+        remaining = COORDINATOR_OTP_RESEND_SECONDS - (
+            timezone.now().timestamp() - pending.get('last_sent_at', 0)
+        )
+        if remaining > 0:
+            messages.warning(request, f'Please wait {int(remaining) + 1} seconds before requesting another code.')
+        else:
+            sent, notice = _send_coordinator_otp(request, pending)
+            (messages.success if sent else messages.error)(request, notice)
+        pending = request.session.get(COORDINATOR_OTP_SESSION_KEY)
+        return render(request, 'registration/register.html', {
+            'form': RegisterForm(), 'otp_sent': bool(pending), 'otp_email': pending.get('email', '') if pending else '',
+        })
+
     form = RegisterForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        user = form.save()
-        login(request, user)
-        if user.profile.__class__.objects.get(user=user).role == 'coordinator':
-            messages.success(request, 'Coordinator account created. You can now access the coordinator dashboard.')
-            return redirect('/coordinator/')
-        log(user, 'Joined JosTEL Skill Track')
-        messages.success(request, 'Welcome to JosTEL Skill Track. Add your first skill to get started.')
-        return redirect('dashboard')
-    return render(request, 'registration/register.html', {'form': form})
+        if form.cleaned_data['account_type'] == Profile.ROLE_COORDINATOR:
+            user = form.save(commit=False)
+            pending = {
+                'username': user.username,
+                'email': form.cleaned_data['email'],
+                # UserCreationForm has already applied Django's password hash.
+                'password': user.password,
+            }
+            sent, notice = _send_coordinator_otp(request, pending)
+            (messages.success if sent else messages.error)(request, notice)
+            if sent:
+                return render(request, 'registration/register.html', {
+                    'form': RegisterForm(), 'otp_sent': True, 'otp_email': pending['email'],
+                })
+        else:
+            user = form.save()
+            login(request, user)
+            log(user, 'Joined JosTEL Skill Track')
+            messages.success(request, 'Welcome to JosTEL Skill Track. Add your first skill to get started.')
+            return redirect('dashboard')
+
+    return render(request, 'registration/register.html', {
+        'form': form,
+        'otp_sent': bool(pending),
+        'otp_email': pending.get('email', '') if pending else '',
+    })
 
 
 @login_required
