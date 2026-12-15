@@ -1,5 +1,8 @@
 import secrets
 import logging
+import json
+import urllib.error
+import urllib.request
 from datetime import timedelta
 
 from django.conf import settings
@@ -88,9 +91,11 @@ COORDINATOR_OTP_MAX_ATTEMPTS = 5
 
 
 def _send_coordinator_otp(request, pending):
-    """Send a short-lived verification code to the address being registered."""
-    if not (settings.EMAIL_HOST and settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD):
-        return False, 'Email delivery is not configured yet. Please contact the administrator.'
+    """Send coordinator OTP through Resend's HTTPS API (works on Render Free)."""
+    api_key = getattr(settings, 'RESEND_API_KEY', '')
+    from_email = getattr(settings, 'RESEND_FROM_EMAIL', 'onboarding@resend.dev')
+    if not api_key:
+        return False, 'Email delivery is not configured. Add RESEND_API_KEY in Render.'
 
     code = f'{secrets.randbelow(1_000_000):06d}'
     pending.update({
@@ -100,29 +105,40 @@ def _send_coordinator_otp(request, pending):
         'attempts': 0,
     })
     pending['email_sent'] = False
+    payload = {
+        'from': from_email,
+        'to': [pending['email']],
+        'subject': 'Your SkillTrack coordinator verification code',
+        'text': (
+            f'Hello {pending["username"]},\n\n'
+            f'Your SkillTrack coordinator verification code is {code}.\n'
+            'This code expires in 5 minutes and can be used only once. If you did not request this, ignore this email.'
+        ),
+    }
+    req = urllib.request.Request(
+        'https://api.resend.com/emails',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+        method='POST',
+    )
     try:
-        send_mail(
-            subject='Your SkillTrack coordinator verification code',
-            message=(
-                f'Hello {pending["username"]},\n\n'
-                f'Your SkillTrack coordinator verification code is {code}.\n'
-                'This code expires in 5 minutes and can be used only once. '
-                'If you did not request this, you can ignore this email.'
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[pending['email']],
-            fail_silently=False,
-        )
-    except Exception:
-        logger.exception("Coordinator OTP email delivery failed for %s", pending.get('email', '<unknown>'))
+        with urllib.request.urlopen(req, timeout=15) as response:
+            if response.status not in (200, 201, 202):
+                raise RuntimeError(f'Resend returned HTTP {response.status}')
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode('utf-8', errors='replace')[:1000]
+        logger.error('Coordinator OTP email API rejected request: HTTP %s: %s', exc.code, detail)
         request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
-        return False, 'We could not send the verification email. Your registration details were not saved. Please try again later.'
+        return False, 'The email service rejected the request. Check the Resend API key and sender verification in Render.'
+    except (urllib.error.URLError, TimeoutError, OSError, RuntimeError):
+        logger.exception('Coordinator OTP email API request failed for %s', pending.get('email', '<unknown>'))
+        request.session.pop(COORDINATOR_OTP_SESSION_KEY, None)
+        return False, 'The email service could not be reached. Please try again later.'
 
     pending['email_sent'] = True
     request.session[COORDINATOR_OTP_SESSION_KEY] = pending
     request.session.modified = True
     return True, 'A six-digit verification code has been sent to your email address.'
-
 
 def register(request):
     if request.user.is_authenticated:
