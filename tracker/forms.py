@@ -109,10 +109,8 @@ class RegisterForm(UserCreationForm):
         return self.cleaned_data.get('account_type') or Profile.ROLE_LEARNER
 
     def clean_email(self):
-        email = self.cleaned_data['email'].lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError('An account with this email already exists.')
-        return email
+        # One verified email address may be shared by multiple username-based accounts.
+        return self.cleaned_data['email'].strip().lower()
 
     def save(self, commit=True):
         user = super().save(commit=commit)
