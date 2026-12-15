@@ -155,8 +155,6 @@ def register(request):
             with transaction.atomic():
                 if User.objects.filter(username__iexact=pending['username']).exists():
                     raise IntegrityError('Username is already registered.')
-                if User.objects.filter(email__iexact=pending['email']).exists():
-                    raise IntegrityError('Email is already registered.')
                 user = User.objects.create(
                     username=pending['username'],
                     email=pending['email'],
