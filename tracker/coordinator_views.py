@@ -26,7 +26,11 @@ def _visible_learner(learner_id):
 @coordinator_required
 def learner_list(request):
     rows = learner_rows(request.user)
-    return render(request, 'coordinator/learners.html', {'learners': rows, 'assigned_count': len(rows)})
+    User = get_user_model()
+    accounts = User.objects.filter(is_superuser=False, is_staff=False).select_related('profile').order_by('username')
+    return render(request, 'coordinator/learners.html', {
+        'learners': rows, 'assigned_count': len(rows), 'managed_accounts': accounts,
+    })
 
 
 @require_GET
@@ -117,19 +121,6 @@ def delete_learner(request, learner_id):
     learner.delete()
     messages.success(request, f'Learner account "{username}" and its associated data were deleted.')
     return redirect('coordinator:overview')
-
-
-@require_GET
-@coordinator_required
-def account_management(request):
-    """List regular learner and coordinator accounts for coordinator-managed cleanup."""
-    User = get_user_model()
-    accounts = User.objects.filter(is_superuser=False, is_staff=False).select_related('profile').order_by('username')
-    return render(request, 'coordinator/learners.html', {
-        'learners': learner_rows(request.user),
-        'assigned_count': len(learner_rows(request.user)),
-        'managed_accounts': accounts,
-    })
 
 
 @require_POST
