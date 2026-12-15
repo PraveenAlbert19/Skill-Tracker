@@ -23,6 +23,10 @@
   <button class="btn primary block" type="submit">Create account</button>
   <p class="muted">Already registered? <a href="{% url 'login' %}">Log in</a></p>
 </form>
+<style>
+  /* Ensure global auth label styles cannot override the hidden learner state. */
+  #coordinator-code-field[hidden] { display: none !important; }
+</style>
 <script>
 (function(){
   var role=document.getElementById('id_account_type');
