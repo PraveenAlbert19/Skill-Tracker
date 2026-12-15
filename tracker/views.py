@@ -64,7 +64,7 @@ def login_view(request):
         elif account_type == 'coordinator':
             expected = getattr(settings, 'COORDINATOR_ACCESS_CODE', '')
             supplied = request.POST.get('coordinator_access_code', '').strip()
-            if not expected or not supplied or not hmac.compare_digest(supplied, expected):
+            if not expected or not supplied or not hmac.compare_digest(supplied.encode('utf-8'), expected.encode('utf-8')):
                 form.add_error(None, 'Coordinator access code is incorrect. Try again.')
             else:
                 login(request, user)
