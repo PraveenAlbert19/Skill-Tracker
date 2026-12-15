@@ -15,4 +15,34 @@
 <td><form method="post" action="{% url 'coordinator:delete_learner' learner.id %}" onsubmit="return confirm('Permanently delete the account {{ learner.username|escapejs }} and all its learning progress, tasks and records? This cannot be undone.');">{% csrf_token %}<button class="coord-delete-account" type="submit">Delete account</button></form></td></tr>{% endfor %}
 </tbody></table></div></div>
 {% else %}<div class="card coord-empty"><div class="coord-empty-icon">◎</div><h3>No learner accounts yet</h3><p class="muted">Learner accounts will appear here once they register.</p></div>{% endif %}
+
+<section class="card coord-table-wrap" style="margin-top:24px">
+  <div class="coord-heading" style="padding:18px 18px 0">
+    <div><h2>Account management</h2><p class="muted">Remove duplicate or unwanted learner and coordinator accounts. Deleting an account also permanently deletes its learning records.</p></div>
+    <span class="coord-count">{{ managed_accounts|length }} accounts</span>
+  </div>
+  {% if managed_accounts %}
+  <div class="coord-table-scroll"><table class="coord-table">
+    <thead><tr><th>Username</th><th>Account type</th><th>Joined</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for account in managed_accounts %}
+      <tr>
+        <td><strong>{{ account.username }}</strong>{% if account.id == request.user.id %}<span class="muted"> (You)</span>{% endif %}</td>
+        <td>{% if account.profile.role == 'coordinator' %}Coordinator{% else %}Learner{% endif %}</td>
+        <td>{{ account.date_joined|date:"d M Y" }}</td>
+        <td>
+          {% if account.id == request.user.id %}
+            <span class="muted">Current account</span>
+          {% else %}
+            <form method="post" action="{% url 'coordinator:delete_account' account.id %}" onsubmit="return confirm('Permanently delete {{ account.username|escapejs }} and all associated learning data? This cannot be undone.');">
+              {% csrf_token %}<button class="coord-delete-account" type="submit">Delete account</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted" style="padding:18px">No accounts found.</p>{% endif %}
+</section>
 {% endblock %}
