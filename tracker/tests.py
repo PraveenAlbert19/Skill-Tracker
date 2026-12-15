@@ -1,8 +1,9 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import User
+from django.core import mail
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -33,6 +34,61 @@ class AuthTests(Base):
     def test_logout(self):
         self.client.post(reverse('logout'))
         self.assertEqual(self.client.get(reverse('dashboard')).status_code, 302)
+
+
+    
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    EMAIL_HOST='smtp.example.com',
+    EMAIL_HOST_USER='noreply@example.com',
+    EMAIL_HOST_PASSWORD='test-password',
+    DEFAULT_FROM_EMAIL='noreply@example.com',
+)
+class CoordinatorEmailOTPTests(TestCase):
+    def test_coordinator_registration_requires_email_otp(self):
+        response = self.client.post(reverse('register'), {
+            'username': 'newcoordinator',
+            'email': 'coordinator@example.com',
+            'password1': 'Str0ng-pass-99',
+            'password2': 'Str0ng-pass-99',
+            'account_type': 'coordinator',
+            'action': 'create_account',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['otp_sent'])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('coordinator@example.com', mail.outbox[0].to)
+        self.assertFalse(User.objects.filter(username='newcoordinator').exists())
+
+        import re
+        code = re.search(r'\\b(\\d{6})\\b', mail.outbox[0].body).group(1)
+        response = self.client.post(reverse('register'), {
+            'action': 'verify_code',
+            'verification_code': code,
+        })
+        self.assertRedirects(response, '/coordinator/', fetch_redirect_response=False)
+        user = User.objects.get(username='newcoordinator')
+        self.assertTrue(user.check_password('Str0ng-pass-99'))
+        self.assertEqual(user.profile.role, 'coordinator')
+        self.assertNotIn('pending_coordinator_signup', self.client.session)
+
+    def test_wrong_coordinator_otp_does_not_create_account(self):
+        self.client.post(reverse('register'), {
+            'username': 'waitingcoordinator',
+            'email': 'waiting@example.com',
+            'password1': 'Str0ng-pass-99',
+            'password2': 'Str0ng-pass-99',
+            'account_type': 'coordinator',
+            'action': 'create_account',
+        })
+        response = self.client.post(reverse('register'), {
+            'action': 'verify_code',
+            'verification_code': '000000',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['otp_sent'])
+        self.assertFalse(User.objects.filter(username='waitingcoordinator').exists())
+
 
 
 class CrudTests(Base):
