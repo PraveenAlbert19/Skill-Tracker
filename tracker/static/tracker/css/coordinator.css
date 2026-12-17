@@ -65,3 +65,14 @@
  .coord-task{align-items:flex-start;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){.coord-bar i{transition:none}}
+
+
+/* Coordinator account card: long usernames wrap without squeezing the avatar. */
+.sidebar{min-width:0}
+.coord-account{width:100%;min-width:0;overflow:hidden}
+.coord-account .who{display:flex;align-items:center;gap:.7rem;min-width:0;width:100%}
+.coord-account .avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;min-width:38px;font-size:.95rem;line-height:1}
+.coord-account .who-details{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;max-width:100%;gap:.12rem}
+.coord-account .who-name{display:block;min-width:0;max-width:100%;font-size:.86rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.coord-account .who-label{display:block;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.coord-account .side-logout{display:block;max-width:100%;white-space:normal}
