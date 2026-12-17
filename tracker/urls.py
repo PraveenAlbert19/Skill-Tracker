@@ -10,6 +10,7 @@ urlpatterns = [
     path('', v.dashboard, name='dashboard'),
     path('progress/', v.progress, name='progress'),
     path('learning/', v.learning_hub, name='learning_hub'),
+    path('coordinator-questions/', v.coordinator_questions, name='coordinator_questions'),
     path('learning/start/', v.learning_session_start, name='learning_session_start'),
     path('learning/stop/', v.learning_session_stop, name='learning_session_stop'),
     path('learning/<int:pk>/update/', v.learning_session_update, name='learning_session_update'),
