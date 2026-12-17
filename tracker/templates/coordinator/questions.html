@@ -1,0 +1,20 @@
+{% extends 'coordinator/base.html' %}
+{% block title %}Questions & notifications{% endblock %}
+{% block heading %}Questions & notifications{% endblock %}
+{% block content %}
+<section class="hero coord-hero"><div class="hero-text"><span class="coord-eyebrow">COORDINATOR INBOX</span><h2>Questions and learner responses</h2><p>Track every question you send and review the learner's replies in one place.</p></div><div class="coord-count">{{ pending_count }} awaiting response</div></section>
+<section class="card">
+  <div class="between"><h3>Question history</h3><span class="coord-count">{{ questions|length }} questions</span></div>
+  {% for q in questions %}
+    <article class="coord-course">
+      <div class="between"><strong>{{ q.learner.username }}</strong><span class="{% if q.status == 'answered' %}coord-ontrack{% else %}coord-count{% endif %}">{{ q.get_status_display }}</span></div>
+      <p>{{ q.question|linebreaksbr }}</p>
+      {% if q.daily_update %}<small class="muted">Regarding {{ q.daily_update.task.title }} · {{ q.daily_update.update_date|date:"d M Y" }}</small>{% endif %}
+      <small class="muted">Sent {{ q.created_at|date:"d M Y · H:i" }}</small>
+      {% if q.status == 'answered' %}<div class="msg"><strong>Response from {{ q.learner.username }}</strong><p>{{ q.answer|linebreaksbr }}</p><small class="muted">Received {{ q.answered_at|date:"d M Y · H:i" }}</small></div>
+      {% else %}<p class="muted">Waiting for the learner to respond.</p>{% endif %}
+      <a class="btn sm" href="{% url 'coordinator:learner_detail' q.learner_id %}">View learner progress</a>
+    </article>
+  {% empty %}<p class="muted">You haven't sent any questions yet. Open a learner's progress page to ask a question.</p>{% endfor %}
+</section>
+{% endblock %}
