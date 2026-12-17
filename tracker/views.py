@@ -690,4 +690,4 @@ def coordinator_question_answer(request, pk):
         question.save(update_fields=['answer', 'status', 'answered_at'])
         log(request.user, f'Answered coordinator question #{question.pk}')
         messages.success(request, 'Your answer was submitted to your coordinator.')
-    return redirect('learning_hub')
+    return redirect('coordinator_questions')
