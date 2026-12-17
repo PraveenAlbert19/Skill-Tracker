@@ -919,3 +919,21 @@ body.auth .auth-art .auth-description { margin-top:1.15rem; }
  .lab-level-path .lab-level form{flex-basis:38px;width:38px}
  .lab-level-path .lab-level .lab-level-node{flex-basis:38px}
 }
+
+
+/* Keep the account/logout panel reachable when the sidebar menu is taller than the viewport. */
+@media (min-width: 901px) {
+  .sidebar {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .sidebar nav {
+    flex: 0 0 auto;
+  }
+  .sidebar .side-foot {
+    flex: 0 0 auto;
+    margin-top: 1rem;
+  }
+}
