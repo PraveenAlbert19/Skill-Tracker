@@ -624,11 +624,24 @@ def learning_hub(request):
 
 
 @login_required
+def coordinator_questions(request):
+    if user_role(request.user) != 'learner':
+        return redirect('/coordinator/questions/')
+    questions = CoordinatorQuestion.objects.filter(learner=request.user).select_related('coordinator', 'daily_update', 'daily_update__task')
+    pending_count = questions.filter(status=CoordinatorQuestion.STATUS_PENDING).count()
+    return render(request, 'tracker/coordinator_questions.html', {
+        'questions': questions,
+        'pending_count': pending_count,
+        'notification_count': pending_count,
+    })
+
+
+@login_required
 @require_POST
 def learning_session_start(request):
     if LearningSession.objects.filter(user=request.user, ended_at__isnull=True).exists():
         messages.warning(request, 'You already have an active learning session. Stop it before starting another.')
-        return redirect('learning_hub')
+        return redirect('coordinator_questions')
     task_id = request.POST.get('task')
     task = get_object_or_404(Task, pk=task_id, user=request.user, completed=False) if task_id else None
     topic = (request.POST.get('topic', '').strip() or (task.title if task else ''))
