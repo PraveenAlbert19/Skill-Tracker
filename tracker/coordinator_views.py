@@ -146,6 +146,18 @@ def delete_account(request, account_id):
     return redirect('coordinator:overview')
 
 
+@require_GET
+@coordinator_required
+def questions_dashboard(request):
+    questions = CoordinatorQuestion.objects.filter(coordinator=request.user).select_related('learner', 'daily_update', 'daily_update__task')
+    pending_count = questions.filter(status=CoordinatorQuestion.STATUS_PENDING).count()
+    return render(request, 'coordinator/questions.html', {
+        'questions': questions,
+        'pending_count': pending_count,
+        'notification_count': pending_count,
+    })
+
+
 def permission_denied(request, exception=None):
     return render(request, 'coordinator/403.html', status=403)
 
