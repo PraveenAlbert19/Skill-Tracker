@@ -10,9 +10,6 @@
     </select>
   </label>
   <label>Username{{ form.username }}</label>
-  <label id="login-coordinator-code-field" hidden>Coordinator access code
-    <input class="input" type="password" name="coordinator_access_code" id="id_login_coordinator_access_code" autocomplete="off">
-  </label>
   <label>Password
     <span class="password-field">
       {{ form.password }}
@@ -21,6 +18,9 @@
         <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>
       </button>
     </span>
+  </label>
+  <label id="login-coordinator-code-field" hidden>Coordinator access code
+    <input class="input" type="password" name="coordinator_access_code" id="id_login_coordinator_access_code" autocomplete="off">
   </label>
   <input type="hidden" name="next" value="{{ next }}">
   <button class="btn primary block">Log in</button>
