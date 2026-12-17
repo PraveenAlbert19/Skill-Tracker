@@ -10,11 +10,7 @@
 <form method="post" action="{% url 'learning_session_start' %}">{% csrf_token %}<label for="task">Link this session to a learning task (optional)</label><select class="input" id="task" name="task"><option value="">Independent learning</option>{% for task in tasks %}<option value="{{ task.pk }}">{{ task.title }} · due {{ task.deadline|date:"d M Y" }}</option>{% endfor %}</select><label for="topic">What topic are you studying?</label><input class="input" id="topic" name="topic" maxlength="180" placeholder="e.g. Python functions, SQL joins, OS process scheduling"><button class="btn primary" type="submit">Start learning session</button></form>
 {% endif %}
 </section>
-<section class="card"><h3>Questions from your coordinator</h3>
-{% for q in questions %}<div class="item"><div><strong>{{ q.coordinator.username }} asked:</strong><p>{{ q.question|linebreaksbr }}</p>{% if q.daily_update %}<small><a href="{% url 'task_detail' q.daily_update.task.pk %}#day-{{ q.daily_update.update_date|date:'Y-m-d' }}">Open {{ q.daily_update.update_date|date:"d M Y" }} learning entry</a></small>{% endif %}<small class="muted">{{ q.created_at|date:"d M Y, H:i" }}</small>
-{% if q.status == 'answered' %}<div class="msg">Your answer: {{ q.answer|linebreaksbr }}</div>{% else %}<form method="post" action="{% url 'coordinator_question_answer' q.pk %}">{% csrf_token %}<textarea class="input" name="answer" rows="3" required placeholder="Write your answer..."></textarea><button class="btn primary" type="submit">Submit answer</button></form>{% endif %}
-</div><span class="chip">{{ q.get_status_display }}</span></div>{% empty %}<p class="muted">No questions from your coordinator yet.</p>{% endfor %}
-</section>
+<section class="card"><h3>Coordinator messages</h3><p class="muted">View all questions from your coordinator and send replies from your dedicated inbox.</p><a class="btn primary" href="{% url 'coordinator_questions' %}">Open questions inbox</a></section>
 <section class="card"><h3>Recent learning sessions</h3>
 {% for s in sessions %}<div class="item"><div><strong>{{ s.topic }}</strong>{% if s.task %}<small><a href="{% url 'task_detail' s.task.pk %}">{{ s.task.title }}</a></small>{% endif %}<small class="muted">{{ s.started_at|date:"d M Y, H:i" }}{% if s.ended_at %} · {{ s.duration_label }}{% else %} · In progress{% endif %}</small>
 {% if s.ended_at %}
